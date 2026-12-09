@@ -49,8 +49,8 @@ jobs:
           XMAKE_GLOBALDIR: /data
           XMAKE_ROOT: y
         run: |
-          xmake f -m release --root -y
-          xmake b --root -vy crossdesk_server
+          xmake f -P . -m release --root -y
+          xmake b -P . --root -vy crossdesk_server
           BINARY_PATH="$(find build -type f -path '*/release/crossdesk_server' | head -n 1)"
           test -n "${BINARY_PATH}"
           mkdir -p dist
