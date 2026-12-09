@@ -1,0 +1,108 @@
+name: Teleruka Server
+
+on:
+  push:
+    branches: [main]
+    tags: ["server-v*"]
+    paths: ["server/**", ".github/workflows/teleruka-server.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  IMAGE: ghcr.io/${{ github.repository_owner }}/teleruka-server
+
+jobs:
+  build:
+    name: Server binary (linux amd64)
+    runs-on: ubuntu-22.04
+    container:
+      image: ubuntu:22.04
+      options: --user root
+    defaults:
+      run:
+        working-directory: server
+        shell: bash
+    steps:
+      - name: Install build dependencies
+        working-directory: /
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates gnupg software-properties-common git curl unzip build-essential
+          add-apt-repository -y ppa:xmake-io/xmake
+          apt-get update
+          apt-get install -y --no-install-recommends xmake
+
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Validate scripts and compose
+        env:
+          COTURN_AUTH_SECRET: ci-validation-only
+          COTURN_STATELESS_NONCE_SECRET: ci-validation-only
+        run: bash -n docker/start.sh docker/generate_certs.sh
+
+      - name: Build binary
+        env:
+          XMAKE_GLOBALDIR: /data
+          XMAKE_ROOT: y
+        run: |
+          xmake f -m release --root -y
+          xmake b --root -vy crossdesk_server
+          BINARY_PATH="$(find build -type f -path '*/release/crossdesk_server' | head -n 1)"
+          test -n "${BINARY_PATH}"
+          mkdir -p dist
+          cp "${BINARY_PATH}" dist/crossdesk_server
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: teleruka-server-linux-amd64
+          path: server/dist/crossdesk_server
+          compression-level: 0
+
+  image:
+    name: Docker image
+    needs: build
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Download binary
+        uses: actions/download-artifact@v4
+        with:
+          name: teleruka-server-linux-amd64
+          path: server/dist
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Login to ghcr.io
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Tags
+        id: tags
+        shell: bash
+        run: |
+          TAGS="${IMAGE}:latest,${IMAGE}:sha-${GITHUB_SHA::7}"
+          if [[ "${GITHUB_REF}" == refs/tags/server-v* ]]; then
+            TAGS="${TAGS},${IMAGE}:${GITHUB_REF_NAME#server-}"
+          fi
+          echo "tags=${TAGS,,}" >> "$GITHUB_OUTPUT"
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: server
+          file: server/docker/dockerfile
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.tags.outputs.tags }}
+          cache-from: type=gha,scope=teleruka-server
+          cache-to: type=gha,scope=teleruka-server,mode=max

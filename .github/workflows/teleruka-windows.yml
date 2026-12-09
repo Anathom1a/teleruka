@@ -1,0 +1,123 @@
+name: Teleruka Windows
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+    paths-ignore: ["server/**", ".github/workflows/teleruka-server.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  XMAKE_MIN_VERSION: "3.1.1"
+
+jobs:
+  build-windows:
+    name: Windows x64
+    runs-on: windows-2022
+    timeout-minutes: 150
+    env:
+      AMD_AMF_SDK_DIR: ${{ github.workspace }}/build/amf-sdk
+      XMAKE_GLOBALDIR: D:\xmake_global
+    steps:
+      - name: Cache xmake dependencies
+        uses: actions/cache@v5
+        with:
+          path: D:\xmake_global\.xmake\packages
+          key: "${{ runner.os }}-xmake-deps-x64-${{ github.run_id }}"
+          restore-keys: |
+            ${{ runner.os }}-xmake-deps-x64-
+
+      - name: Checkout code
+        uses: actions/checkout@v5
+        with:
+          submodules: recursive
+
+      - name: Resolve version
+        shell: bash
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            BASE="${GITHUB_REF_NAME#v}"
+          else
+            BASE="$(python3 scripts/version.py show desktop --field version)"
+            BASE="${BASE#v}"
+          fi
+          echo "VERSION_NUM=v${BASE}-$(TZ=Europe/Moscow date +%Y%m%d)" >> "$GITHUB_ENV"
+
+      - name: Ensure minimum Xmake version
+        uses: ./.github/actions/ensure-xmake
+        with:
+          minimum-version: ${{ env.XMAKE_MIN_VERSION }}
+
+      - name: Checkout AMD AMF SDK headers
+        uses: actions/checkout@v5
+        with:
+          repository: GPUOpen-LibrariesAndSDKs/AMF
+          ref: ba07d1b3c7c7ee0d846125cffc1d6d78a020c45a # v1.4.35
+          path: build/amf-sdk
+          sparse-checkout: amf/public/include
+          persist-credentials: false
+
+      - name: Prepare CUDA dependencies
+        working-directory: ${{ runner.temp }}
+        run: |
+          xmake repo -u
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          xmake create cuda
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Push-Location cuda
+          xmake g --theme=plain
+          xmake require -vy '--extra={system=false}' "cuda 12.6.3"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $info = xmake require --info '--extra={system=false}' "cuda 12.6.3"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $installed = $info | Select-String '-> installdir:\s*(.+)$' | Select-Object -First 1
+          if (!$installed) { throw "Xmake did not report a CUDA installation directory" }
+          $cudaPath = $installed.Matches[0].Groups[1].Value.Trim()
+          echo "CUDA_PATH=$cudaPath" >> $env:GITHUB_ENV
+          Pop-Location
+
+      - name: Build installer
+        shell: pwsh
+        run: |
+          xmake f -v -p windows -a x64 -m release --CROSSDESK_VERSION=$env:VERSION_NUM --CROSSDESK_PORTABLE=false --USE_CUDA=true "--AMD_AMF_SDK_DIR=$env:AMD_AMF_SDK_DIR" -y
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          xmake b -vy crossdesk
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./apps/desktop/scripts/windows/pkg.ps1 -Version $env:VERSION_NUM -Arch x64
+
+      - name: Build portable ZIP
+        shell: pwsh
+        run: |
+          xmake f -v -p windows -a x64 -m release --CROSSDESK_VERSION=$env:VERSION_NUM --CROSSDESK_PORTABLE=true --USE_CUDA=true "--AMD_AMF_SDK_DIR=$env:AMD_AMF_SDK_DIR" -y
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          xmake b -vy crossdesk
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./apps/desktop/scripts/windows/pkg.ps1 -Version $env:VERSION_NUM -Arch x64 -Portable
+
+      - name: Rename to Teleruka
+        shell: pwsh
+        run: |
+          $dir = "apps/desktop/scripts/windows"
+          New-Item -ItemType Directory -Force out | Out-Null
+          Copy-Item "$dir/crossdesk-win-x64-$env:VERSION_NUM.exe" "out/teleruka-win-x64-$env:VERSION_NUM.exe"
+          Copy-Item "$dir/crossdesk-win-x64-portable-$env:VERSION_NUM.zip" "out/teleruka-win-x64-portable-$env:VERSION_NUM.zip"
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v6
+        with:
+          name: teleruka-win-x64-${{ env.VERSION_NUM }}
+          path: out/*
+          if-no-files-found: error
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Teleruka ${{ github.ref_name }}
+          files: out/*
+          body: |
+            Teleruka для Windows x64: установщик (.exe) и переносная версия (.zip).
+            Исходный код этой сборки: https://github.com/${{ github.repository }}/tree/${{ github.sha }} (GPL-3.0, основан на CrossDesk).
