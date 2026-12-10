@@ -23,6 +23,8 @@ public:
 
   int Save();
   int Load();
+  // Copies config.ini preferences into the GUI state; Load() calls it.
+  void LoadConfigPreferences();
   std::string ActiveIdentity() const;
   bool ApplyHostIdentity(const std::string& identity, bool self_hosted);
 
