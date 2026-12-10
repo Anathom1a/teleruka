@@ -51,12 +51,12 @@ std::vector<unsigned char> Unhex(const std::string& value, std::size_t size) {
 std::string ExpectedFilename(const std::string& platform, const std::string& version) {
   if (version.empty() || version.find_first_not_of("0123456789.-") != std::string::npos)
     throw std::runtime_error("Invalid release filename version");
-  if (platform == "windows-x64") return "crossdesk-win-x64-v" + version + ".exe";
-  if (platform == "windows-x86") return "crossdesk-win-x86-v" + version + ".exe";
+  if (platform == "windows-x64") return "teleruka-win-x64-v" + version + ".exe";
+  if (platform == "windows-x86") return "teleruka-win-x86-v" + version + ".exe";
   if (platform == "windows-x64-portable")
-    return "crossdesk-win-x64-portable-v" + version + ".zip";
+    return "teleruka-win-x64-portable-v" + version + ".zip";
   if (platform == "windows-x86-portable")
-    return "crossdesk-win-x86-portable-v" + version + ".zip";
+    return "teleruka-win-x86-portable-v" + version + ".zip";
   if (platform == "macos-x64" || platform == "macos-arm64")
     return "crossdesk-" + platform + "-v" + version + ".pkg";
   for (const std::string arch : {"amd64", "arm64"}) {

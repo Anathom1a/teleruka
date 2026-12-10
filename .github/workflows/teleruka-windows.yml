@@ -12,6 +12,9 @@ permissions:
 
 env:
   XMAKE_MIN_VERSION: "3.1.1"
+  # Открытый ключ Ed25519: программа ставит только обновления, подписанные парным закрытым ключом
+  # (он хранится вне репозитория, им подписывает version.json скрипт remote-desk/release).
+  CROSSDESK_UPDATE_PUBLIC_KEY: "cbf5f21f4f9ccf0dc257dbedad0b8bcfef6c28972d9510bdda05c62f5a0ed4df"
 
 jobs:
   build-windows:
