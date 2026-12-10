@@ -1981,9 +1981,9 @@ void GuiApplication::InitializeUi() {
     LOG_WARN("Could not install the window keyboard message hook");
   }
 #endif
-  const auto last_presented = config_center_->GetLastPresentedRelease();
-  ui_->main->set_release_welcome_pending(
-      last_presented.empty() || IsNewerVersion(last_presented, CROSSDESK_VERSION));
+  // Teleruka: no upstream "what's new" dialog on launch; release notes stay
+  // available from About.
+  ui_->main->set_release_welcome_pending(false);
 #if defined(__APPLE__)
   SetMacStreamImmersiveFullscreen(config_center_->IsMacosImmersiveFullscreenEnabled());
   ui_->video_scheduler.Start([this](double queued_ms) {
