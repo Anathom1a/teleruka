@@ -18,7 +18,7 @@ namespace crossdesk {
 namespace {
 using Microsoft::WRL::ComPtr;
 using Snapshot = std::array<std::wstring, 4>;
-constexpr wchar_t kKey[] = L"Software\\CrossDesk";
+constexpr wchar_t kKey[] = L"Software\\Teleruka";
 constexpr wchar_t kValue[] = L"SessionMicrophoneDefaults";
 constexpr ERole kRoles[] = {eConsole, eMultimedia, eCommunications};
 

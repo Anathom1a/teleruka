@@ -63,16 +63,16 @@ $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $Arch = $Arch.ToLowerInvariant()
 $releaseDir = (Resolve-Path -LiteralPath (Join-Path $BuildRoot "windows\$Arch\release")).Path
 
-$application = Get-Item -LiteralPath (Join-Path $releaseDir "CrossDesk.exe")
-if (($application.VersionInfo.FileDescription -eq "CrossDesk Portable") -ne $Portable.IsPresent) {
-  throw "The CrossDesk build in $releaseDir does not match the requested package type."
+$application = Get-Item -LiteralPath (Join-Path $releaseDir "Teleruka.exe")
+if (($application.VersionInfo.FileDescription -eq "Teleruka Portable") -ne $Portable.IsPresent) {
+  throw "The Teleruka build in $releaseDir does not match the requested package type."
 }
 
 # Check the application and runtime DLLs, not the NSIS bootstrap or the
 # virtual display driver bundle (which deliberately contains both architectures).
-$requiredFiles = @("CrossDesk.exe", "crossdesk_service.exe", "crossdesk_session_helper.exe",
-    "crossdesk_privacy_cursor_helper.exe", "crossdesk_privacy_window.dll", "slint_cpp.dll", "wgc_plugin.dll")
-if (!$Portable) { $requiredFiles += @("crossdesk_updater.exe", "crossdesk_unlock.dll") }
+$requiredFiles = @("Teleruka.exe", "teleruka_service.exe", "teleruka_session_helper.exe",
+    "teleruka_privacy_cursor_helper.exe", "teleruka_privacy_window.dll", "slint_cpp.dll", "wgc_plugin.dll")
+if (!$Portable) { $requiredFiles += @("teleruka_updater.exe", "teleruka_unlock.dll") }
 $payload = @(foreach ($name in $requiredFiles) { Join-Path $releaseDir $name })
 $payload += @(Get-ChildItem -LiteralPath $releaseDir -File -Filter "*.dll" |
     Where-Object { $_.Name -notin $requiredFiles } | ForEach-Object FullName)
@@ -103,7 +103,7 @@ if (!(Test-Path -LiteralPath $vbCable -PathType Leaf)) { throw "Missing VB-CABLE
 if ($Portable) {
   $payload += $driverDir
   $payload += $vbCable
-  $archive = Join-Path $scriptDir "crossdesk-win-$Arch-portable-$normalizedVersion.zip"
+  $archive = Join-Path $scriptDir "teleruka-win-$Arch-portable-$normalizedVersion.zip"
   $temporary = Join-Path $scriptDir ("portable-" + [guid]::NewGuid() + ".zip")
   try {
     Compress-Archive -LiteralPath $payload -DestinationPath $temporary
@@ -118,7 +118,7 @@ $repairScript = [System.IO.Path]::GetTempFileName()
 Push-Location $scriptDir
 try {
   # Pin the identity before extracting anything on the destination machine.
-  $serviceBuild = & (Join-Path $releaseDir "crossdesk_service.exe") --build-id
+  $serviceBuild = & (Join-Path $releaseDir "teleruka_service.exe") --build-id
   if ($LASTEXITCODE -ne 0 -or $serviceBuild -isnot [string] -or
       $serviceBuild -notmatch '^[a-zA-Z0-9._/: -]+$') {
     throw "The packaged service did not report a valid build identity for $Version."
@@ -127,7 +127,7 @@ try {
   if ($serviceVersion.TrimStart('v') -ne $normalizedVersion.TrimStart('v')) {
     throw "The service version $serviceVersion differs from the package version $normalizedVersion."
   }
-  $template = [System.IO.File]::ReadAllText((Join-Path $scriptDir "Repair-CrossDesk-Service.cmd.in"))
+  $template = [System.IO.File]::ReadAllText((Join-Path $scriptDir "Repair-Teleruka-Service.cmd.in"))
   $script = $template.Replace('@PACKAGE_BUILD_ID@', $serviceBuild) -replace '\r?\n', "`r`n"
   [System.IO.File]::WriteAllText($repairScript, $script, [System.Text.UTF8Encoding]::new($false))
   & makensis "/DVERSION=$normalizedVersion" "/DVERSION_NUMERIC=$windowsVersion" `

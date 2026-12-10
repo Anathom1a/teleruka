@@ -2,9 +2,9 @@
 setlocal EnableExtensions DisableDelayedExpansion
 chcp 65001 >nul
 title Восстановление службы Teleruka
-set "CROSSDESK_REPAIR_APP=%~dp0CrossDesk.exe"
+set "CROSSDESK_REPAIR_APP=%~dp0Teleruka.exe"
 if not exist "%CROSSDESK_REPAIR_APP%" goto missing
-if not exist "%~dp0crossdesk_service.exe" goto missing
+if not exist "%~dp0teleruka_service.exe" goto missing
 
 echo Восстанавливаем службу Teleruka. Разрешите запуск от администратора; текущее удалённое подключение ненадолго прервётся.
 "%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -Command ^
@@ -13,7 +13,7 @@ set "result=%errorlevel%"
 if not "%result%"=="0" goto repair_failed
 
 echo Проверяем работу службы, это займёт до двух минут.
-"%~dp0crossdesk_service.exe" --verify-upgrade "@PACKAGE_BUILD_ID@"
+"%~dp0teleruka_service.exe" --verify-upgrade "@PACKAGE_BUILD_ID@"
 set "result=%errorlevel%"
 if not "%result%"=="0" goto verify_failed
 echo Служба восстановлена и проверена. Можно подключаться снова.

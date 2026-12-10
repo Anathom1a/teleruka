@@ -23,7 +23,7 @@ class ServiceUpgradeIncomplete : public std::runtime_error {
   explicit ServiceUpgradeIncomplete(const fs::path& application) : std::runtime_error(
       "Windows service upgrade incomplete. Double-click the following file and approve "
       "the administrator prompt to repair and verify the service:\n" +
-      PathUtf8(application.parent_path() / "Repair-CrossDesk-Service.cmd")) {}
+      PathUtf8(application.parent_path() / "Repair-Teleruka-Service.cmd")) {}
 };
 #endif
 fs::path ExecutablePath();

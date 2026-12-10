@@ -644,7 +644,7 @@ struct PrivacyMonitorMode {
 
   LONG Prepare(VirtualDisplayMode mode) {
     if (!ValidDisplayMode(mode)) return ERROR_INVALID_PARAMETER;
-    mutex = CreateMutexW(nullptr, FALSE, L"Global\\CrossDesk.UsbmmiddModeTable");
+    mutex = CreateMutexW(nullptr, FALSE, L"Global\\Teleruka.UsbmmiddModeTable");
     if (!mutex) return GetLastError();
     const DWORD wait = WaitForSingleObject(mutex, 2000);
     locked = wait == WAIT_OBJECT_0 || wait == WAIT_ABANDONED;

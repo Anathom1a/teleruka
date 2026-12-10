@@ -118,7 +118,7 @@ class CredentialTile final : public RuntimeClass<RuntimeClassFlags<ClassicCom>,
     return S_OK;
   }
   IFACEMETHODIMP GetStringValue(DWORD id, LPWSTR* value) override {
-    return id == 0 ? SHStrDupW(L"CrossDesk", value) : E_INVALIDARG;
+    return id == 0 ? SHStrDupW(L"Teleruka", value) : E_INVALIDARG;
   }
   IFACEMETHODIMP GetSubmitButtonValue(DWORD id, DWORD* adjacent) override {
     if (id != 1) return E_INVALIDARG;
@@ -241,7 +241,7 @@ class Provider final : public RuntimeClass<RuntimeClassFlags<ClassicCom>, ICrede
     auto* desc = static_cast<CREDENTIAL_PROVIDER_FIELD_DESCRIPTOR*>(CoTaskMemAlloc(sizeof(**field)));
     if (!desc) return E_OUTOFMEMORY;
     *desc = {id, id == 0 ? CPFT_LARGE_TEXT : CPFT_SUBMIT_BUTTON, nullptr, GUID_NULL};
-    const auto hr = SHStrDupW(id == 0 ? L"CrossDesk" : L"OK", &desc->pszLabel);
+    const auto hr = SHStrDupW(id == 0 ? L"Teleruka" : L"OK", &desc->pszLabel);
     if (FAILED(hr)) CoTaskMemFree(desc);
     else *field = desc;
     return hr;

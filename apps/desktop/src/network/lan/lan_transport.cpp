@@ -729,7 +729,7 @@ struct Transport::Impl {
       }
       // Bind privileged consent to this TLS connection, including when a
       // controller connects through a different DNS candidate or a proxy.
-      constexpr char label[] = "EXPORTER-CrossDesk-Windows-Unlock-v1";
+      constexpr char label[] = "EXPORTER-Teleruka-Windows-Unlock-v1";
       unsigned char binding[32], encoded[45];
       if (SSL_export_keying_material(connection->get_socket().native_handle(),
             binding, sizeof(binding), label, sizeof(label) - 1, nullptr, 0, 0) == 1) {

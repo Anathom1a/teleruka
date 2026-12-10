@@ -13,9 +13,9 @@ uint64_t revision = 0;
 std::unordered_map<std::string, uint64_t> revisions;
 
 bool IsAccount(const std::string& entry) {
-  const std::string_view prefix = entry.rfind("CrossDesk/LinuxUnlock/viewer/", 0) == 0
-                                      ? "CrossDesk/LinuxUnlock/viewer/"
-                                      : "CrossDesk/WindowsUnlock/viewer/";
+  const std::string_view prefix = entry.rfind("Teleruka/LinuxUnlock/viewer/", 0) == 0
+                                      ? "Teleruka/LinuxUnlock/viewer/"
+                                      : "Teleruka/WindowsUnlock/viewer/";
   return entry.size() == prefix.size() + 64 && entry.compare(0, prefix.size(), prefix) == 0 &&
          entry.find_first_not_of("0123456789abcdef", prefix.size()) == std::string::npos;
 }

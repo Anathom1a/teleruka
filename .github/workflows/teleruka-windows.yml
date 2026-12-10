@@ -105,8 +105,8 @@ jobs:
         run: |
           $dir = "apps/desktop/scripts/windows"
           New-Item -ItemType Directory -Force out | Out-Null
-          Copy-Item "$dir/crossdesk-win-x64-$env:VERSION_NUM.exe" "out/teleruka-win-x64-$env:VERSION_NUM.exe"
-          Copy-Item "$dir/crossdesk-win-x64-portable-$env:VERSION_NUM.zip" "out/teleruka-win-x64-portable-$env:VERSION_NUM.zip"
+          Copy-Item "$dir/teleruka-win-x64-$env:VERSION_NUM.exe" "out/teleruka-win-x64-$env:VERSION_NUM.exe"
+          Copy-Item "$dir/teleruka-win-x64-portable-$env:VERSION_NUM.zip" "out/teleruka-win-x64-portable-$env:VERSION_NUM.zip"
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v6

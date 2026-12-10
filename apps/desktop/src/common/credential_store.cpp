@@ -98,8 +98,8 @@ bool Load(Purpose purpose, const std::string& target, Secret& result, bool* miss
 }
 bool Save(Purpose purpose, const std::string& target, const Secret& value) {
   auto& b = Backend();
-  const char* label = purpose == Purpose::ScreenUnlock ? "CrossDesk Screen Unlock"
-                                                        : "CrossDesk Connection";
+  const char* label = purpose == Purpose::ScreenUnlock ? "Teleruka Screen Unlock"
+                                                        : "Teleruka Connection";
   return b.Schema(purpose) && b.store(b.Schema(purpose), "default", label, value.text.c_str(),
                                       nullptr, nullptr, "target", target.c_str(), nullptr);
 }
