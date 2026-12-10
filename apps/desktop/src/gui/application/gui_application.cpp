@@ -2875,7 +2875,7 @@ void GuiApplication::BindMainCallbacks(bool gallery_window) {
 #endif
   });
   main->on_open_feedback_github([this, main] {
-    if (!OpenUrl("https://github.com/kunkundi/crossdesk/issues/new/choose")) {
+    if (!OpenUrl("mailto:support@teleruka.ru?subject=Teleruka")) {
       main->set_feedback_succeeded(false);
       main->set_feedback_status(UiText(localization::Literal(
           "无法打开浏览器，请访问 GitHub 项目页面。", localization_language_index_)));

@@ -101,8 +101,8 @@
 "开发版本包含尚未发布的修改，以下链接为基础版本源码。" = "The development version contains modifications that have not yet been released. The following link is the source code of the basic version.";
 "开启保存" = "Enable saving";
 "开启隐私屏" = "Enable privacy screen";
-"开源组件" = "Open-source components";
-"开源软件权利说明" = "Open source software rights description";
+"开源组件" = "Licenses";
+"开源软件权利说明" = "Component licenses";
 "当前已是最新版本" = "This is currently the latest version";
 "成功连接后，这里会显示远端桌面的缩略图。" = "After a successful connection, a thumbnail of the remote desktop will be displayed here.";
 "我已阅读并同意《隐私政策》" = "I have read and agreed to the Privacy Policy";
@@ -134,7 +134,7 @@
 "无法保存本地阅读状态，请重试。" = "Unable to save reading status locally. Please try again.";
 "无法删除这条公告，请重试。" = "Unable to delete this announcement. Please try again.";
 "无法访问本机登录凭据，请解锁后重试" = "Unable to access local login credentials, please unlock and try again";
-"无法读取开源许可" = "Unable to read open source license";
+"无法读取开源许可" = "Cannot read the license text.";
 "无法读取所选文件，请重试" = "Unable to read selected file, please try again";
 "是否撤回隐私授权？" = "Withdraw privacy authorization?";
 "显示器" = "Display";

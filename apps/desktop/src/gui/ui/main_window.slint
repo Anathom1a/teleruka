@@ -967,6 +967,7 @@ export component MainWindow inherits Window {
     in property <bool> host-proxy-save-pending;
     in-out property <bool> force-relay-enabled: false;
     in-out property <bool> self-hosted-enabled: false;
+    in property <bool> allow-self-hosted: false;
     in-out property <bool> autostart-enabled: false;
     in property <bool> autostart-available: true;
     in property <bool> service-autostart-platform: false;
@@ -3509,7 +3510,7 @@ export component MainWindow inherits Window {
                         }
                         SettingsGroup {
                             title: GalleryStrings.texts[116];
-                            rows: 5 + (root.proxy-mode-index > 0 ? (proxy-row.stacked ? 3 : 2) : 0) + (root.proxy-check-result != "" ? 2 : 0) + (root.proxy-mode-index == 2 ? (root.proxy-username != "" ? 4 : 2) : 0) + (root.can-change-ip-only ? 0 : 2);
+                            rows: 4 + (root.allow-self-hosted ? 1 : 0) + (root.proxy-mode-index > 0 ? (proxy-row.stacked ? 3 : 2) : 0) + (root.proxy-check-result != "" ? 2 : 0) + (root.proxy-mode-index == 2 ? (root.proxy-username != "" ? 4 : 2) : 0) + (root.can-change-ip-only ? 0 : 2);
                             SettingsRow {
                                 label: GalleryStrings.texts[257]; label-reserve: mode-select.width + 28px;
                                 mode-select := SettingsSelect {
@@ -3545,7 +3546,8 @@ export component MainWindow inherits Window {
                                 checked: true;
                                 enabled: false;
                             }
-                            SettingsToggleRow {
+                            // Teleruka: own-server setting is hidden; the "Свой сервер" plan sets it in config.ini.
+                            if root.allow-self-hosted: SettingsToggleRow {
                                 label: UiStrings.self-hosted;
                                 label-reserve: self-host-edit.width + 84px;
                                 checked <=> root.self-hosted-enabled; enabled: !root.settings-session-active && !root.ip-only-draft;
@@ -4070,7 +4072,6 @@ export component MainWindow inherits Window {
                     VerticalLayout {
                         spacing: 5px;
                         Text { text: UiStrings.copyright; color: WorkbenchStyle.muted-text; font-size: 11px; wrap: word-wrap; }
-                        Text { text: UiStrings.license; color: WorkbenchStyle.muted-text; font-size: 11px; wrap: word-wrap; }
                     }
                     AboutNavigationGroup {
                         AboutNavigationRow {
@@ -4085,23 +4086,11 @@ export component MainWindow inherits Window {
                     }
                     if root.diagnostic-copy-status != "": Text { text: root.diagnostic-copy-status; color: WorkbenchStyle.text; }
                     AboutNavigationGroup {
-                        AboutNavigationRow {
-                            grouped: true;
-                            title: AboutStrings.software-license;
-                            detail: "GPL v3";
-                            clicked => { root.about-component-index = 0; root.about-page = AboutPage.component; }
-                        }
-                        AboutRowSeparator { }
+                        // Teleruka: one entry for the legal notices GPL §5(d) requires.
                         AboutNavigationRow {
                             grouped: true;
                             title: AboutStrings.components;
                             clicked => { root.about-page = AboutPage.components; }
-                        }
-                        AboutRowSeparator { }
-                        AboutNavigationRow {
-                            grouped: true;
-                            title: AboutStrings.source;
-                            clicked => { root.about-page = AboutPage.source; }
                         }
                     }
                 }

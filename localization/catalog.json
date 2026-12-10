@@ -702,8 +702,8 @@
     },
     "© 2026 JUNKUN DI。保留所有权利。": {
       "zh-Hans": "© 2026 JUNKUN DI。保留所有权利。",
-      "en": "© 2026 by JUNKUN DI. All rights reserved.",
-      "ru": "© 2026 JUNKUN DI. Все права защищены.",
+      "en": "© 2026 Teleruka",
+      "ru": "© 2026 Teleruka",
       "zh-Hant": "© 2026 JUNKUN DI。保留所有權利。",
       "ja": "© 2026 by JUNKUN DI.無断転載を禁じます。",
       "ko": "© 2026 by JUNKUN DI. 모든 권리 보유.",
@@ -982,8 +982,8 @@
     },
     "以下列出本版本的主要开源组件。各组件遵循各自的开源许可。": {
       "zh-Hans": "以下列出本版本的主要开源组件。各组件遵循各自的开源许可。",
-      "en": "Main open-source components used in this build. Each component is covered by its own license.",
-      "ru": "Основные открытые компоненты этой сборки. Каждый распространяется по своей лицензии.",
+      "en": "Program components and their licenses.",
+      "ru": "Компоненты программы и их лицензии.",
       "zh-Hant": "以下列出本版本的主要開源元件。各元件遵循各自的開源許可。",
       "ja": "このビルドで使用される主なオープンソース コンポーネント。各コンポーネントは独自のライセンスによってカバーされます。",
       "ko": "이 빌드에 사용된 주요 오픈 소스 구성 요소입니다. 각 구성요소에는 자체 라이센스가 적용됩니다.",
@@ -4384,8 +4384,8 @@
     },
     "开源组件": {
       "zh-Hans": "开源组件",
-      "en": "Open-source components",
-      "ru": "Компоненты с открытым кодом",
+      "en": "Licenses",
+      "ru": "Лицензии",
       "zh-Hant": "開源元件",
       "ja": "オープンソースコンポーネント",
       "ko": "오픈 소스 구성 요소",
@@ -4398,7 +4398,7 @@
     },
     "开源软件权利说明": {
       "zh-Hans": "开源软件权利说明",
-      "en": "Open source software rights description",
+      "en": "Component licenses",
       "zh-Hant": "開源軟體權利說明",
       "ja": "オープンソース ソフトウェアの権利の説明",
       "ko": "오픈소스 소프트웨어 권리 설명",
@@ -4406,7 +4406,7 @@
       "fr": "Description des droits sur les logiciels open source",
       "es": "Descripción de los derechos del software de código abierto",
       "pt-BR": "Descrição dos direitos de software de código aberto",
-      "ru": "Описание прав на программное обеспечение с открытым исходным кодом.",
+      "ru": "Лицензии компонентов",
       "tr": "Açık kaynak yazılım hakları",
       "he": "הצהרת זכויות לתוכנות קוד פתוח"
     },
@@ -5826,7 +5826,7 @@
     },
     "无法读取开源许可": {
       "zh-Hans": "无法读取开源许可",
-      "en": "Unable to read open source license",
+      "en": "Cannot read the license text.",
       "zh-Hant": "無法讀取開源許可",
       "ja": "オープンソースライセンスを読み取れません",
       "ko": "오픈소스 라이선스를 읽을 수 없습니다.",
@@ -5834,7 +5834,7 @@
       "fr": "Impossible de lire la licence open source",
       "es": "No se puede leer la licencia de código abierto",
       "pt-BR": "Não é possível ler a licença de código aberto",
-      "ru": "Невозможно прочитать лицензию с открытым исходным кодом.",
+      "ru": "Не удалось прочитать текст лицензии.",
       "tr": "Açık kaynak lisansı okunamadı",
       "he": "לא ניתן לקרוא את רישיון הקוד הפתוח"
     },
@@ -13204,8 +13204,8 @@
     },
     "前往 GitHub 反馈": {
       "zh-Hans": "前往 GitHub 反馈",
-      "en": "Give feedback on GitHub",
-      "ru": "Оставить отзыв на GitHub",
+      "en": "Contact support",
+      "ru": "Написать в поддержку",
       "zh-Hant": "前往 GitHub 回饋",
       "ja": "GitHub でフィードバック",
       "ko": "GitHub에 피드백 보내기",
@@ -13288,8 +13288,8 @@
     },
     "无法打开浏览器，请访问 GitHub 项目页面。": {
       "zh-Hans": "无法打开浏览器，请访问 GitHub 项目页面。",
-      "en": "Could not open the browser. Please visit the project on GitHub.",
-      "ru": "Не удалось открыть браузер. Откройте страницу проекта на GitHub.",
+      "en": "Cannot open the mail app. Write to support@teleruka.ru.",
+      "ru": "Не удалось открыть почтовую программу. Напишите нам на support@teleruka.ru.",
       "zh-Hant": "無法開啟瀏覽器，請前往 GitHub 專案頁面。",
       "ja": "ブラウザーを開けません。GitHub のプロジェクトページにアクセスしてください。",
       "ko": "브라우저를 열 수 없습니다. GitHub 프로젝트 페이지를 방문하세요.",
@@ -13358,8 +13358,8 @@
     },
     "诊断日志已导出，请将 ZIP 附到 GitHub Issue。": {
       "zh-Hans": "诊断日志已导出，请将 ZIP 附到 GitHub Issue。",
-      "en": "Diagnostic logs exported. Attach the ZIP to your GitHub issue.",
-      "ru": "Журналы диагностики экспортированы. Прикрепите ZIP-файл к обращению на GitHub.",
+      "en": "Diagnostic logs exported. Attach the ZIP to your email to support.",
+      "ru": "Журналы диагностики сохранены. Приложите ZIP-архив к письму в поддержку.",
       "zh-Hant": "診斷日誌已匯出，請將 ZIP 附到 GitHub Issue。",
       "ja": "診断ログをエクスポートしました。ZIP を GitHub Issue に添付してください。",
       "ko": "진단 로그를 내보냈습니다. GitHub 이슈에 ZIP을 첨부하세요.",
@@ -13372,8 +13372,8 @@
     },
     "请在 GitHub Issue 中附上导出的 ZIP 日志包，便于排查问题。": {
       "zh-Hans": "请在 GitHub Issue 中附上导出的 ZIP 日志包，便于排查问题。",
-      "en": "Attach the exported ZIP log archive to your GitHub issue to help us investigate.",
-      "ru": "Прикрепите экспортированный ZIP-архив журналов к обращению на GitHub, чтобы помочь нам разобраться в проблеме.",
+      "en": "Attach the exported ZIP to your email to support@teleruka.ru so we can investigate faster.",
+      "ru": "Приложите сохранённый ZIP-архив журналов к письму на support@teleruka.ru, так мы быстрее разберёмся.",
       "zh-Hant": "請在 GitHub Issue 中附上匯出的 ZIP 日誌封存檔，便於排查問題。",
       "ja": "問題の調査のため、エクスポートしたログの ZIP ファイルを GitHub Issue に添付してください。",
       "ko": "문제 조사에 도움이 되도록 내보낸 ZIP 로그 파일을 GitHub 이슈에 첨부해 주세요.",

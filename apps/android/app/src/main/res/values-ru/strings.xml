@@ -112,8 +112,8 @@
     <string name="text_3f2904435942cc0f" formatted="false">"Версия для разработки содержит модификации, которые ёё не были выпущены. По следующей ссылке приведен исходный код базовой версии."</string>
     <string name="text_4338afaad52ea445" formatted="false">"Включить сохранение"</string>
     <string name="text_c8bb8255390df3b6" formatted="false">"Включить приватный экран"</string>
-    <string name="text_c6ecaca362ae1c80" formatted="false">"Компоненты с открытым кодом"</string>
-    <string name="text_6099db946bdb5ee4" formatted="false">"Описание прав на программное обеспечение с открытым исходным кодом."</string>
+    <string name="text_c6ecaca362ae1c80" formatted="false">"Лицензии"</string>
+    <string name="text_6099db946bdb5ee4" formatted="false">"Лицензии компонентов"</string>
     <string name="text_6e86570183c3cdd0" formatted="false">"На данный момент это последняя версия."</string>
     <string name="text_24a52788cf474bf6" formatted="false">"В настоящее время удалённый конец не поддерживает прямой ввод этого текста. Используйте версию управляемого конца, поддерживающую ввод текста, или отправьте его через буфер обмена."</string>
     <string name="text_33f25b500697a7d9" formatted="false">"При успешном подключении здесь будет отображено ближайшее удалённое устройство."</string>
@@ -149,7 +149,7 @@
     <string name="text_dca2c418ac967366" formatted="false">"Не удалось сохранить статус чтения локально. Повторите попытку."</string>
     <string name="text_5c92da76360056cc" formatted="false">"Не удалось удалить объявление. Повторите попытку."</string>
     <string name="text_615709dd3129313c" formatted="false">"Невозможно инициировать удалённое соединение."</string>
-    <string name="text_a5c4f4ad79a640ae" formatted="false">"Невозможно прочитать лицензию с открытым исходным кодом."</string>
+    <string name="text_a5c4f4ad79a640ae" formatted="false">"Не удалось прочитать текст лицензии."</string>
     <string name="text_1a13ea5910a0c5e6" formatted="false">"Экран"</string>
     <string name="text_ffe21a671190323e" formatted="false">"Показать пароль"</string>
     <string name="text_a94460e8a04f04c5" formatted="false">"Не сейчас"</string>

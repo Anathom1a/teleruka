@@ -112,8 +112,8 @@
     <string name="text_3f2904435942cc0f" formatted="false">"The development version contains modifications that have not yet been released. The following link is the source code of the basic version."</string>
     <string name="text_4338afaad52ea445" formatted="false">"Enable saving"</string>
     <string name="text_c8bb8255390df3b6" formatted="false">"Enable privacy screen"</string>
-    <string name="text_c6ecaca362ae1c80" formatted="false">"Open-source components"</string>
-    <string name="text_6099db946bdb5ee4" formatted="false">"Open source software rights description"</string>
+    <string name="text_c6ecaca362ae1c80" formatted="false">"Licenses"</string>
+    <string name="text_6099db946bdb5ee4" formatted="false">"Component licenses"</string>
     <string name="text_6e86570183c3cdd0" formatted="false">"This is currently the latest version"</string>
     <string name="text_24a52788cf474bf6" formatted="false">"Currently, the remote end does not support direct input of this text. Please use a version of the controlled end that supports text input, or send it through the clipboard."</string>
     <string name="text_33f25b500697a7d9" formatted="false">"Upon successful connection, the nearest remote device will be displayed here."</string>
@@ -149,7 +149,7 @@
     <string name="text_dca2c418ac967366" formatted="false">"Unable to save reading status locally. Please try again."</string>
     <string name="text_5c92da76360056cc" formatted="false">"Unable to delete this announcement. Please try again."</string>
     <string name="text_615709dd3129313c" formatted="false">"Unable to initiate remote connection"</string>
-    <string name="text_a5c4f4ad79a640ae" formatted="false">"Unable to read open source license"</string>
+    <string name="text_a5c4f4ad79a640ae" formatted="false">"Cannot read the license text."</string>
     <string name="text_1a13ea5910a0c5e6" formatted="false">"Display"</string>
     <string name="text_ffe21a671190323e" formatted="false">"Show password"</string>
     <string name="text_a94460e8a04f04c5" formatted="false">"Not now"</string>
