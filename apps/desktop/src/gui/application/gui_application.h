@@ -69,6 +69,7 @@ private:
   void BindStreamCallbacks(StreamView& view);
   void Tick();
   void UpdateTickInterval();
+  bool account_checked_ = false;
 #ifdef _WIN32
   bool stop_service_on_tray_exit_ = false;
   void TickLocalHost();

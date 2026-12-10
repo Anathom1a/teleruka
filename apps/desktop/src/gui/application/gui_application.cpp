@@ -119,6 +119,7 @@
 #include "ui/release_notes_text.h"
 #include "ui/ui_localization.h"
 #include "update_checker.h"
+#include "account_client.h"
 #if CROSSDESK_HAS_UPDATER
 #include "updater/update_controller.h"
 #endif
@@ -447,6 +448,24 @@ HICON LoadSlintTrayIcon() {
   return icon ? icon : LoadIconW(nullptr, IDI_APPLICATION);
 }
 #endif
+
+// Teleruka account state shown in the menu and the account dialog.
+void ApplyAccount(ui::MainWindow& w, const account::Result& r, bool signed_out) {
+  w.set_account_busy(false);
+  if (r.ok) {
+    w.set_account_signed_in(true);
+    w.set_account_error("");
+    w.set_account_name(slint::SharedString(r.profile.name));
+    w.set_account_email(slint::SharedString(r.profile.email));
+    w.set_account_plan(slint::SharedString(account::PlanSummary(r.profile)));
+    w.set_account_password_input("");
+  } else if (signed_out) {
+    w.set_account_signed_in(false);
+    w.set_account_name("");
+    w.set_account_email("");
+    w.set_account_plan("");
+  }
+}
 
 slint::SharedString UiText(std::string_view value) {
   return slint::SharedString(value);
@@ -2868,6 +2887,29 @@ void GuiApplication::BindMainCallbacks(bool gallery_window) {
     if (link.starts_with("https://")) OpenUrl(link);
   });
   main->on_open_website([this] { OpenUrl("https://teleruka.ru"); });
+  main->on_account_open_cabinet([this] { OpenUrl("https://teleruka.ru/account"); });
+  main->on_account_open_register([this] { OpenUrl("https://teleruka.ru/register"); });
+  main->on_account_login([this](slint::SharedString email, slint::SharedString password) {
+    ui_->main->set_account_busy(true);
+    ui_->main->set_account_error("");
+    const auto dir = path_manager_->GetConfigPath();
+    std::thread([this, dir, email = std::string(email), password = std::string(password),
+                 id = std::string(client_id_), host = GetHostName()] {
+      auto r = account::Login(email, password, id, host);
+      if (r.ok && !account::SaveToken(dir, r.token)) LOG_WARN("Could not save the account token");
+      slint::invoke_from_event_loop([this, r = std::move(r)] {
+        ApplyAccount(*ui_->main, r, false);
+        if (!r.ok) ui_->main->set_account_error(slint::SharedString(r.error));
+      });
+    }).detach();
+  });
+  main->on_account_logout([this] {
+    const auto dir = path_manager_->GetConfigPath();
+    const auto token = account::LoadToken(dir);
+    account::ForgetToken(dir);
+    ApplyAccount(*ui_->main, account::Result{}, true);
+    if (!token.empty()) std::thread([token] { account::Logout(token); }).detach();
+  });
   main->on_prepare_vb_cable([this] {
 #ifdef _WIN32
     std::lock_guard lock(incoming_microphone_mutex_);
@@ -4605,6 +4647,21 @@ void GuiApplication::SyncMainWindow() {
     re_enter_remote_id_ = false;
   }
   ui_->main->set_local_id(UiText(FormatPeerId(client_id_)));
+  if (!account_checked_) {
+    account_checked_ = true;
+    const auto dir = path_manager_->GetConfigPath();
+    if (auto token = account::LoadToken(dir); !token.empty()) {
+      std::thread([this, dir, token = std::move(token)] {
+        auto r = account::Me(token);
+        // A revoked token signs out; a network failure keeps the saved sign-in.
+        const bool revoked = !r.ok && r.status == 401;
+        if (revoked) account::ForgetToken(dir);
+        slint::invoke_from_event_loop([this, r = std::move(r), revoked] {
+          ApplyAccount(*ui_->main, r, revoked);
+        });
+      }).detach();
+    }
+  }
   ui_->main->set_local_password(password_saved_);
   ui_->main->set_password_visible(show_password_);
   {

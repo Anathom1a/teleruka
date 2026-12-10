@@ -718,6 +718,9 @@ function setup_targets()
         end
         add_files("apps/desktop/src/version_checker/*.cpp")
         add_includedirs("apps/desktop/src/version_checker", {public = true})
+        if is_os("windows") then
+            add_syslinks("Crypt32", {public = true})
+        end
         if is_os("macosx") then
             add_defines("CPPHTTPLIB_USE_CERTS_FROM_MACOSX_KEYCHAIN")
             add_frameworks("Security", "CoreFoundation")

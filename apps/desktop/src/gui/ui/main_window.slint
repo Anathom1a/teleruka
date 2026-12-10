@@ -6,6 +6,7 @@ import { LanStrings } from "lan_strings.slint";
 import { SpecialSponsorStrip, SponsorDirectory } from "sponsor_strip.slint";
 import { AboutPanel, AboutPage, AboutComponent, AboutStrings, AboutNavigationRow, AboutNavigationGroup, AboutRowSeparator } from "about_panel.slint";
 import { FeedbackPanel, FeedbackStrings } from "feedback_panel.slint";
+import { AccountPanel } from "account_panel.slint";
 import { UiRadius } from "ui_radius.slint";
 import { WorkbenchStyle, WorkbenchButton, WorkbenchCard, WorkbenchNotice } from "workbench_controls.slint";
 import { DetailPopup, DetailPopupRow } from "detail_popup.slint";
@@ -881,6 +882,20 @@ export component MainWindow inherits Window {
     in property <bool> announcement-delete-failed;
     in property <bool> announcement-loaded;
     in-out property <bool> messages-open: false;
+    // Teleruka account (sign-in from the app).
+    in-out property <bool> account-open: false;
+    in property <bool> account-signed-in: false;
+    in property <bool> account-busy: false;
+    in property <string> account-error;
+    in property <string> account-name;
+    in property <string> account-email;
+    in property <string> account-plan;
+    in-out property <string> account-email-input;
+    in-out property <string> account-password-input;
+    callback account-login(string, string);
+    callback account-logout;
+    callback account-open-cabinet;
+    callback account-open-register;
     in property <string> announcement-selected-id;
     in property <string> announcement-selected-revision;
     in property <string> announcement-selected-title;
@@ -1150,7 +1165,7 @@ export component MainWindow inherits Window {
     private property <bool> main-unobstructed: !root.gallery-mode
         && !root.controller-panel-open && !root.menu-open && !root.settings-open
         && !root.self-host-settings-open && !root.about-open && !root.feedback-open
-        && !root.update-dialog-visible && !root.messages-open
+        && !root.update-dialog-visible && !root.messages-open && !root.account-open
         && !root.confirm-registration && !root.update-confirm-open
         && !root.reset-password-open && !root.alias-open && root.password-device-id == ""
         && !root.rename-group-open && !root.delete-open
@@ -1416,6 +1431,10 @@ export component MainWindow inherits Window {
                 }
                 if root.messages-open {
                     if event.text == Key.Escape { root.messages-open = false; }
+                    return accept;
+                }
+                if root.account-open {
+                    if event.text == Key.Escape { root.account-open = false; }
                     return accept;
                 }
                 if root.settings-open && !root.self-host-settings-open && !root.trusted-devices-open {
@@ -2510,7 +2529,7 @@ export component MainWindow inherits Window {
     if !root.gallery-mode && root.menu-open: FlatSurface {
         x: menu-button.x + menu-button.width - self.width;
         y: menu-button.y + menu-button.height + 6px;
-        width: max(128px, max(menu-feedback-label.preferred-width, menu-settings-label.preferred-width,
+        width: max(128px, max(menu-account-label.preferred-width, menu-feedback-label.preferred-width, menu-settings-label.preferred-width,
                    menu-about-label.preferred-width, menu-messages-label.preferred-width
                    + (root.announcement-unread > 0 ? menu-message-badge.width + 8px : 0px)) + 28px);
         height: application-menu-content.preferred-height;
@@ -2522,6 +2541,35 @@ export component MainWindow inherits Window {
         application-menu-content := VerticalLayout {
             padding: 6px;
             spacing: 0px;
+            menu-account := Rectangle {
+                height: 30px;
+                background: account-touch.pressed ? WorkbenchStyle.pressed-surface
+                          : account-touch.has-hover ? WorkbenchStyle.hover-surface : transparent;
+                border-radius: UiRadius.control;
+                animate background { duration: 120ms; }
+                accessible-role: button;
+                accessible-label: menu-account-label.text;
+                accessible-action-default => { account-touch.clicked(); }
+                menu-account-label := Text {
+                    x: 8px;
+                    height: parent.height;
+                    text: root.account-signed-in ? "Аккаунт · " + root.account-plan : "Войти в аккаунт";
+                    color: WorkbenchStyle.text; font-size: 12px;
+                    vertical-alignment: center;
+                    accessible-role: none;
+                }
+                account-touch := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { root.menu-open = false; root.account-open = true; }
+                }
+            }
+            Rectangle {
+                height: 7px;
+                SurfaceSeparator {
+                    x: 8px; y: 3px; width: parent.width - 16px; height: 1px;
+                    outline-color: UiSurface.separator;
+                }
+            }
             menu-settings := Rectangle {
                 height: 30px;
                 background: settings-touch.pressed ? WorkbenchStyle.pressed-surface
@@ -2702,6 +2750,31 @@ export component MainWindow inherits Window {
             load-more => { root.load-more-announcements(); }
             read-all => { root.read-all-announcements(); }
             close => { root.messages-open = false; }
+        }
+    }
+
+    if root.account-open: Rectangle {
+        background: #1b1f2450;
+        z: 40;
+        TouchArea { }
+        AccountPanel {
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            width: min(420px, parent.width - 32px);
+            height: min(330px, parent.height - 24px);
+            signed-in: root.account-signed-in;
+            busy: root.account-busy;
+            error: root.account-error;
+            name: root.account-name;
+            email: root.account-email;
+            plan-summary: root.account-plan;
+            email-input <=> root.account-email-input;
+            password-input <=> root.account-password-input;
+            login(e, p) => { root.account-login(e, p); }
+            logout => { root.account-logout(); }
+            open-cabinet => { root.account-open-cabinet(); }
+            open-register => { root.account-open-register(); }
+            close => { root.account-open = false; }
         }
     }
 
