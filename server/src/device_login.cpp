@@ -127,6 +127,12 @@ bool SignalNegotiation::LoginWithKey(websocketpp::connection_hdl hdl,
     } else {
       bool device_missing = false;
       const auto bound = device_db_manager_->ReadLoginPublicKey(device_id, &device_missing);
+      if (!bound && device_missing && !controller) {
+        // Teleruka: an ID issued by another server (an old CrossDesk install,
+        // a restored backup) gets a fresh ID, as the legacy password login does.
+        RegisterDevice(hdl, source, "", failure, dispatch, finish, public_key);
+        return *completed;
+      }
       if (!bound) return reject(device_missing ? "device_not_found" : "device_record_unavailable");
       if (!bound->empty()) {
         if (*bound != public_key) return reject("device_key_mismatch");
