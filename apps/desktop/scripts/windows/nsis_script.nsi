@@ -114,10 +114,12 @@ ShowInstDetails show
 
 ; Test builds up to v1.7.9-20261210 used the upstream file and service names.
 Function RemoveLegacyNames
-    nsExec::ExecToLog '"$SYSDIR\sc.exe" stop CrossDeskService'
+    ; Silent: the install log must not show the old names.
+    SetDetailsPrint none
+    nsExec::Exec '"$SYSDIR\sc.exe" stop CrossDeskService'
     Pop $0
     Sleep 1000
-    nsExec::ExecToLog '"$SYSDIR\sc.exe" delete CrossDeskService'
+    nsExec::Exec '"$SYSDIR\sc.exe" delete CrossDeskService'
     Pop $0
     nsProcess::_KillProcess "CrossDesk.exe"
     Pop $0
@@ -130,6 +132,7 @@ Function RemoveLegacyNames
     Delete /REBOOTOK "$INSTDIR\crossdesk_privacy_window.dll"
     Delete "$INSTDIR\Repair-CrossDesk-Service.cmd"
     DeleteRegKey HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\CrossDesk"
+    SetDetailsPrint both
 FunctionEnd
 
 Section "MainSection"
