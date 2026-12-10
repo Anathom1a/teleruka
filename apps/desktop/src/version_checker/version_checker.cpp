@@ -116,7 +116,7 @@ UpdateCheckResult ParseManifest(const std::string& body) {
 #if defined(__OHOS__)
       // A Linux package cannot be installed by Harmony's package manager.
       // Until the manifest has a Harmony artifact, use the release website.
-      info->download_url = "https://crossdesk.cn";
+      info->download_url = "https://teleruka.ru";
 #elif defined(__linux__)
       std::string architecture;
 #if defined(__x86_64__)
@@ -142,7 +142,7 @@ UpdateCheckResult ParseManifest(const std::string& body) {
       info->download_url = updater::DownloadUrl(manifest.dump(), platform, info->version);
 #endif
 #if !CROSSDESK_PORTABLE
-      if (updater::DownloadUrl(manifest.dump(), platform, info->version) != "https://crossdesk.cn")
+      if (updater::DownloadUrl(manifest.dump(), platform, info->version) != "https://teleruka.ru")
         info->update_envelope = updater::SignedDownload(manifest.dump(), platform);
 #endif
 #endif
