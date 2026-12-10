@@ -118,7 +118,7 @@ export component TrustedDevicesDialog inherits Rectangle {
     private property <bool> local-fingerprint-open: false;
     callback close;
     callback action(string, string, string);
-    background: #15223835;
+    background: #1b1f2435;
     TouchArea { }
     forward-focus: focus;
     focus := FocusScope {
@@ -151,7 +151,7 @@ export component TrustedDevicesDialog inherits Rectangle {
                 width: max(0px, parent.visible-width - dialog.scrollbar-gutter); height: self.preferred-height;
                 spacing: 16px; padding: 0px; alignment: start;
                 FlatSurface {
-                    background: #f1f6ff; outline-color: #d7e3f7; border-radius: UiRadius.surface;
+                    background: #f1f4f3; outline-color: #d7e3f7; border-radius: UiRadius.surface;
                     height: add-content.preferred-height;
                     add-content := VerticalLayout {
                         width: parent.width; height: self.preferred-height; padding: 14px; spacing: 10px;
@@ -163,7 +163,7 @@ export component TrustedDevicesDialog inherits Rectangle {
                             spacing: 8px;
                             RoundedLineEdit {
                                 horizontal-stretch: 1; height: 32px; text <=> root.pairing-input;
-                                placeholder-text: TrustStrings.placeholder; surrounding-background: #f1f6ff;
+                                placeholder-text: TrustStrings.placeholder; surrounding-background: #f1f4f3;
                                 edited => { root.action("edit", "", ""); }
                                 accepted => { root.action("import", "", ""); }
                             }

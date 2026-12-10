@@ -35,7 +35,13 @@ RequestExecutionLevel admin
 !include "MUI.nsh"
 !include "nsDialogs.nsh"
 !define MUI_ABORTWARNING
-!define MUI_WELCOMEPAGE_TEXT "Программа установит ${PRODUCT_NAME} — удалённый доступ к компьютеру.$\r$\n$\r$\nВместе с ней ставятся драйвер виртуального монитора Amyuni и виртуальная звуковая карта VB-CABLE (VB-Audio). Если они уже есть, будут использованы установленные.$\r$\n$\r$\nVB-CABLE распространяется как donationware: поддержать автора можно на www.vb-cable.com."
+!define MUI_UNICON "${MUI_ICON}"
+!define MUI_WELCOMEFINISHPAGE_BITMAP "${__FILEDIR__}\..\..\resources\windows\installer_side.bmp"
+!define MUI_UNWELCOMEFINISHPAGE_BITMAP "${MUI_WELCOMEFINISHPAGE_BITMAP}"
+!define MUI_HEADERIMAGE
+!define MUI_HEADERIMAGE_RIGHT
+!define MUI_HEADERIMAGE_BITMAP "${__FILEDIR__}\..\..\resources\windows\installer_header.bmp"
+!define MUI_WELCOMEPAGE_TEXT "Программа установит ${PRODUCT_NAME} — удалённый доступ к компьютеру.\r\n\r\nВместе с ней ставятся драйвер виртуального монитора Amyuni и виртуальная звуковая карта VB-CABLE (VB-Audio). Если они уже есть, будут использованы установленные.\r\n\r\nVB-CABLE распространяется как donationware: поддержать автора можно на www.vb-cable.com."
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_DIRECTORY
 !insertmacro MUI_PAGE_INSTFILES

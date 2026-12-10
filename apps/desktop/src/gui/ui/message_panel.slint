@@ -236,7 +236,7 @@ export component MessagePanel inherits SettingsDialog {
         triggered => { root.load-more(); }
     }
     if root.pending-delete-id != "": Rectangle {
-        background: #15223850; border-radius: root.border-radius; z: 30;
+        background: #1b1f2450; border-radius: root.border-radius; z: 30;
         TouchArea { clicked => { confirmation-keys.focus(); } }
         SettingsDialog {
             x: (parent.width - self.width) / 2;

@@ -19,7 +19,7 @@ export component SettingsButton inherits FlatSurface {
     callback clicked();
     width: 88px; height: 32px; border-radius: UiRadius.control;
     background: !root.enabled ? ControlStyle.disabled
-        : root.primary ? (touch.pressed ? #1e4fa3 : touch.has-hover ? #2866c9 : #3275dc)
+        : root.primary ? (touch.pressed ? #17559f : touch.has-hover ? #2866c9 : #3275dc)
         : touch.pressed ? (root.destructive ? #f6babb : ButtonStyle.pressed)
         : touch.has-hover ? (root.destructive ? #fbe0e0 : ButtonStyle.hover)
         : root.quiet ? transparent : ButtonStyle.surface;
@@ -68,7 +68,7 @@ export component SettingsDialog inherits DialogSurface {
     out property <length> content-top: 64px;
     callback action();
     callback close();
-    background: #f8fafc;
+    background: #f6f8f7;
     outline-color: UiSurface.edge;
     TouchArea { }
     HorizontalLayout {
@@ -146,7 +146,7 @@ export component SettingsRow inherits Rectangle {
     height: 36px;
     Text {
         x: 12px; width: parent.width - root.label-reserve; height: parent.height;
-        text: root.label; color: root.enabled ? #34445a : #9ba5b3;
+        text: root.label; color: root.enabled ? #343c42 : #9ba5b3;
         font-size: 12px; overflow: elide; vertical-alignment: center;
     }
     if root.divider: SurfaceSeparator {

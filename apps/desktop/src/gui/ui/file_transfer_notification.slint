@@ -2,9 +2,14 @@ import { SurfaceSeparator, UiSurface } from "ui_surface.slint";
 import { FileTransferEntry } from "stream_window.slint";
 import { DialogSurface, FontAwesomeIcons, IconButton, ImGuiFontStyle } from "common.slint";
 import { WorkbenchStyle, WorkbenchButton } from "workbench_controls.slint";
+import "../assets/fonts/GolosText-Regular.ttf";
+import "../assets/fonts/GolosText-Medium.ttf";
+import "../assets/fonts/GolosText-SemiBold.ttf";
+import "../assets/fonts/GolosText-Bold.ttf";
 
 export component FileTransferNotification inherits Window {
-    title: "CrossDesk";
+    default-font-family: "Golos Text";
+    title: "Teleruka";
     icon: @image-url("../../../resources/linux/crossdesk_256x256.png");
     preferred-width: 360px;
     preferred-height: 132px;
@@ -71,7 +76,7 @@ export component FileTransferNotification inherits Window {
             x: 16px; y: 68px; width: parent.width - 32px; height: 16px; spacing: 8px;
             Text {
                 text: root.entry.status;
-                color: root.failed ? #d92d20 : root.completed ? WorkbenchStyle.success
+                color: root.failed ? #d42a2f : root.completed ? WorkbenchStyle.success
                     : root.transferring ? WorkbenchStyle.accent : WorkbenchStyle.muted;
                 font-size: ImGuiFontStyle.body; vertical-alignment: center; overflow: elide;
             }
@@ -87,7 +92,7 @@ export component FileTransferNotification inherits Window {
             Rectangle {
                 x: 0px; y: 0px;
                 width: parent.width * max(0, min(1, root.entry.progress)); height: parent.height;
-                background: root.failed ? #d92d20 : root.completed ? WorkbenchStyle.success
+                background: root.failed ? #d42a2f : root.completed ? WorkbenchStyle.success
                     : root.cancelled ? WorkbenchStyle.muted : WorkbenchStyle.accent;
                 border-radius: 3px;
             }

@@ -4,6 +4,10 @@ import { FlatSurface, UiSurface, SurfaceSeparator } from "ui_surface.slint";
 import { UiRadius } from "ui_radius.slint";
 import { RoundedLineEdit } from "rounded_line_edit.slint";
 import { FontAwesomeIcons, ControlStyle, ImGuiFontStyle } from "common.slint";
+import "../assets/fonts/GolosText-Regular.ttf";
+import "../assets/fonts/GolosText-Medium.ttf";
+import "../assets/fonts/GolosText-SemiBold.ttf";
+import "../assets/fonts/GolosText-Bold.ttf";
 
 export struct BrowserEntry {
     name: string, path: string, directory: bool, selected: bool,
@@ -58,10 +62,10 @@ component BrowserCheckBox inherits Rectangle {
         x: 4px; y: (parent.height - self.height) / 2; width: 16px; height: 16px;
         border-radius: 4px;
         background: !root.enabled ? #f4f6f9
-            : touch.pressed ? #dce7fb
-            : root.checked || root.indeterminate ? (touch.has-hover ? #dfe9fc : #edf2fc)
+            : touch.pressed ? #dfe9f5
+            : root.checked || root.indeterminate ? (touch.has-hover ? #e1eaf5 : #edf2fc)
             : touch.has-hover ? #f5f8fe : white;
-        outline-color: !root.enabled ? #dce2eb
+        outline-color: !root.enabled ? #e0e5e3
             : touch.has-hover || touch.pressed ? #7d9edb
             : root.checked || root.indeterminate ? #a6bce6 : #b7c3d4;
         animate background, outline-color { duration: 100ms; }
@@ -486,6 +490,7 @@ component BrowserPane inherits WorkbenchCard {
 }
 
 export component FileBrowserWindow inherits Window {
+    default-font-family: "Golos Text";
     title: root.chinese ? "文件传输" : "File transfer";
     icon: @image-url("../../../resources/linux/crossdesk_256x256.png");
     preferred-width: 900px; preferred-height: 620px;

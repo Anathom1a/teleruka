@@ -1,10 +1,15 @@
 import { DialogSurface, FontAwesomeIcons, IconButton } from "common.slint";
 import { WorkbenchStyle } from "workbench_controls.slint";
 import { UiSurface } from "ui_surface.slint";
+import "../assets/fonts/GolosText-Regular.ttf";
+import "../assets/fonts/GolosText-Medium.ttf";
+import "../assets/fonts/GolosText-SemiBold.ttf";
+import "../assets/fonts/GolosText-Bold.ttf";
 
 // One quiet, receiving-side card for the whole clipboard selection.
 export component ClipboardFileNotification inherits Window {
-    title: "CrossDesk";
+    default-font-family: "Golos Text";
+    title: "Teleruka";
     icon: @image-url("../../../resources/linux/crossdesk_256x256.png");
     preferred-width: 344px;
     preferred-height: 112px;
@@ -21,7 +26,7 @@ export component ClipboardFileNotification inherits Window {
     in property <bool> failed;
     in property <bool> unavailable;
     callback action-requested;
-    private property <color> tone: root.failed ? #d92d20 : root.completed
+    private property <color> tone: root.failed ? #d42a2f : root.completed
         ? WorkbenchStyle.success : root.active ? WorkbenchStyle.accent : WorkbenchStyle.muted;
 
     DialogSurface {
@@ -31,7 +36,7 @@ export component ClipboardFileNotification inherits Window {
         Rectangle {
             x: 14px; y: 14px; width: 32px; height: 32px;
             border-radius: 8px;
-            background: root.failed ? #fff0ee : root.completed ? #e9f6ef : #edf2ff;
+            background: root.failed ? #fff0ee : root.completed ? #e9f6ef : #eef3f9;
             Text {
                 text: root.completed ? FontAwesomeIcons.check : FontAwesomeIcons.copy;
                 font-family: "Font Awesome 6 Free"; font-weight: 900; font-size: 15px;
