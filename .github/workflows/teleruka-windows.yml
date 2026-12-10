@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 env:
   XMAKE_MIN_VERSION: "3.1.1"
@@ -111,13 +111,3 @@ jobs:
           name: teleruka-win-x64-${{ env.VERSION_NUM }}
           path: out/*
           if-no-files-found: error
-
-      - name: Publish release
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
-        with:
-          name: Teleruka ${{ github.ref_name }}
-          files: out/*
-          body: |
-            Teleruka для Windows x64: установщик (.exe) и переносная версия (.zip).
-            Исходный код этой сборки: https://github.com/${{ github.repository }}/tree/${{ github.sha }} (GPL-3.0, основан на CrossDesk).
