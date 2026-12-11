@@ -1573,12 +1573,13 @@ export component MainWindow inherits Window {
             // Button tooltips extend below these cards into the recent section.
             z: 1;
             local-card := WorkbenchCard {
-                metro: true;
+                metro: true; metro-colors: [#d42a2f, #1d66bf, #14833f];
                 x: 0px; y: 0px;
                 width: (parent.width - 16px) / 2; height: parent.height;
-                Text { x: 16px; y: 14px; width: parent.width - 32px; height: 24px; overflow: elide; text: UiStrings.local-desktop; font-size: 17px; font-weight: 800; color: WorkbenchStyle.text; }
-                Text { x: 16px; y: 38px; width: parent.width - 32px; height: 18px; text: root.lan-mode ? GalleryStrings.texts[69] : GalleryStrings.texts[70]; font-size: 11px; color: WorkbenchStyle.muted-text; overflow: elide; }
-                local-address-label := Text { x: 16px; y: 68px; height: 18px; text: root.lan-mode ? GalleryStrings.texts[71] : UiStrings.local-id; font-size: 12px; color: WorkbenchStyle.muted-text; vertical-alignment: top; }
+                Rectangle { x: 16px; y: 19px; width: 12px; height: 12px; border-radius: 6px; border-width: 3px; border-color: WorkbenchStyle.ink; background: white; }
+                Text { x: 36px; y: 14px; width: parent.width - 52px; height: 22px; overflow: elide; text: root.lan-mode ? "ЭТОТ КОМПЬЮТЕР В СЕТИ" : "ЭТОТ КОМПЬЮТЕР"; font-size: 12px; font-weight: 800; letter-spacing: 0.8px; color: WorkbenchStyle.muted-text; vertical-alignment: center; }
+                Text { x: 16px; y: root.lan-mode ? 38px : 88px; width: parent.width - 32px; height: 18px; text: root.lan-mode ? GalleryStrings.texts[69] : "Продиктуйте номер и пароль тому, кто будет помогать"; font-size: 12px; color: WorkbenchStyle.muted-text; overflow: elide; }
+                local-address-label := Text { visible: root.lan-mode; x: 16px; y: 68px; height: 18px; text: root.lan-mode ? GalleryStrings.texts[71] : UiStrings.local-id; font-size: 12px; color: WorkbenchStyle.muted-text; vertical-alignment: top; }
                 lan-switch-ip-metrics := Text {
                     visible: false; accessible-role: none;
                     text: GalleryStrings.texts[72];
@@ -1618,7 +1619,7 @@ export component MainWindow inherits Window {
                     }
                 }
                 local-address-field := FlatSurface {
-                    x: 16px; y: 90px; width: parent.width - 32px; height: 40px;
+                    x: 16px; y: root.lan-mode ? 90px : 36px; width: parent.width - 32px; height: root.lan-mode ? 40px : 52px;
                     // Reserve five port digits. Long IPv6 addresses elide at a
                     // readable size; the picker and Copy retain the full value.
                     private property <float> lan-font-scale: max(0.75, min(1,
@@ -1635,24 +1636,24 @@ export component MainWindow inherits Window {
                     // Raise the whole field: a child's z cannot escape its
                     // parent's stacking order above the password actions and field.
                     z: 2;
-                    background: ControlStyle.input-surface; border-radius: UiRadius.control;
-                    outline-color: !root.lan-mode ? UiSurface.edge
+                    background: root.lan-mode ? ControlStyle.input-surface : transparent; border-radius: UiRadius.control;
+                    outline-color: !root.lan-mode ? transparent
                         : root.lan-endpoint-error != "" ? UiSurface.error
                         : lan-ip-picker.has-focus || root.lan-port-editing ? UiSurface.focus
                         : UiSurface.edge;
                     animate outline-color { duration: 120ms; }
                     id-metrics := Text {
                         visible: false; accessible-role: none;
-                        text: root.local-id; font-size: 28px; font-weight: 800; letter-spacing: 1px;
+                        text: root.local-id; font-size: 38px; font-weight: 800; letter-spacing: 1px;
                     }
                     if !root.lan-mode: Text {
-                        x: 12px; width: copy-separator.x - self.x - 4px; height: parent.height;
+                        x: 0px; width: copy-separator.x - self.x - 4px; height: parent.height;
                         text: root.local-id;
                         font-size: id-metrics.font-size * min(1, self.width / max(1px, id-metrics.preferred-width));
                         font-weight: 800; letter-spacing: self.font-size / 24; overflow: elide;
                         color: WorkbenchStyle.text; vertical-alignment: center;
                     }
-                    copy-separator := SurfaceSeparator { x: copy-button.x - 2px; y: 10px; width: 1px; height: parent.height - 20px; vertical: true; outline-color: UiSurface.separator; }
+                    copy-separator := SurfaceSeparator { visible: root.lan-mode; x: copy-button.x - 2px; y: 10px; width: 1px; height: parent.height - 20px; vertical: true; outline-color: UiSurface.separator; }
                     lan-ip-picker := GroupFilter {
                         visible: root.lan-mode;
                         x: 4px; y: 2px;
@@ -1780,7 +1781,7 @@ export component MainWindow inherits Window {
                 }
                 HorizontalLayout {
                     x: local-address-field.x; width: local-address-field.width;
-                    y: local-address-field.y + local-address-field.height + 2px; height: 24px;
+                    y: root.lan-mode ? local-address-field.y + local-address-field.height + 2px : 108px; height: 24px;
                     spacing: 2px; z: 1;
                     Text {
                         text: UiStrings.password; font-size: 12px; color: WorkbenchStyle.muted-text;
@@ -1807,14 +1808,14 @@ export component MainWindow inherits Window {
                     }
                 }
                 FlatSurface {
-                    x: local-address-field.x; y: 158px;
-                    width: local-address-field.width; height: local-address-field.height;
-                    background: ControlStyle.input-surface; border-radius: UiRadius.control;
-                    outline-color: UiSurface.edge;
+                    x: local-address-field.x; y: root.lan-mode ? 158px : 134px;
+                    width: local-address-field.width; height: 40px;
+                    background: white; border-radius: self.height / 2;
+                    outline-color: UiSurface.edge; outline-focused: true;
                     Text {
                         x: 12px; width: copy-separator.x - self.x - 4px; height: parent.height;
                         text: root.active-password == "" ? "—" : root.active-password-visible ? root.active-password : "••••••";
-                        font-size: 20px; font-weight: 500; letter-spacing: 2px;
+                        font-size: 18px; font-weight: 800; letter-spacing: 3px;
                         color: WorkbenchStyle.text; vertical-alignment: center;
                     }
                     SurfaceSeparator {
@@ -1832,25 +1833,27 @@ export component MainWindow inherits Window {
                 }
             }
             WorkbenchCard {
-                metro: true; metro-colors: [#1d66bf, #8b3b90];
                 x: local-card.width + 16px; y: 0px; width: local-card.width; height: parent.height;
-                Text { x: 16px; y: 14px; width: parent.width - 32px; height: 24px; overflow: elide; text: UiStrings.remote-desktop; font-size: 17px; font-weight: 800; color: WorkbenchStyle.text; }
-                Text { x: 16px; y: 38px; width: parent.width - 32px; height: 18px; text: root.lan-mode ? GalleryStrings.texts[235] : GalleryStrings.texts[84]; font-size: 11px; color: WorkbenchStyle.muted-text; overflow: elide; }
-                Text { x: 16px; y: 68px; height: 18px; text: root.lan-mode ? GalleryStrings.texts[234] : UiStrings.remote-id; font-size: 12px; color: WorkbenchStyle.muted-text; }
+                Rectangle { x: 16px; y: 19px; width: 12px; height: 12px; border-radius: 6px; border-width: 3px; border-color: WorkbenchStyle.ink; background: WorkbenchStyle.ink; }
+                Text { x: 36px; y: 14px; width: parent.width - 52px; height: 22px; overflow: elide; text: "ПОДКЛЮЧИТЬСЯ"; font-size: 12px; font-weight: 800; letter-spacing: 0.8px; color: WorkbenchStyle.muted-text; vertical-alignment: center; }
+                Text { visible: root.lan-mode; x: 16px; y: 38px; width: parent.width - 32px; height: 18px; text: root.lan-mode ? GalleryStrings.texts[235] : GalleryStrings.texts[84]; font-size: 11px; color: WorkbenchStyle.muted-text; overflow: elide; }
+                Text { visible: root.lan-mode; x: 16px; y: 68px; height: 18px; text: root.lan-mode ? GalleryStrings.texts[234] : UiStrings.remote-id; font-size: 12px; color: WorkbenchStyle.muted-text; }
                 FlatSurface {
-                    x: 16px; y: 90px; width: parent.width - 32px; height: 40px;
-                    background: remote-id-editor.has-focus ? ControlStyle.input-focused : ControlStyle.input-surface;
-                    border-radius: UiRadius.control;
-                    outline-color: root.connection-input-error != "" ? UiSurface.error : remote-id-editor.has-focus ? UiSurface.focus : UiSurface.edge;
-                    outline-focused: remote-id-editor.has-focus || root.connection-input-error != "";
+                    x: 16px; y: root.lan-mode ? 90px : 42px; width: parent.width - 32px; height: root.lan-mode ? 40px : 50px;
+                    background: root.lan-mode ? (remote-id-editor.has-focus ? ControlStyle.input-focused : ControlStyle.input-surface) : white;
+                    border-radius: root.lan-mode ? UiRadius.control : self.height / 2;
+                    outline-color: root.connection-input-error != "" ? UiSurface.error : remote-id-editor.has-focus ? UiSurface.focus
+                        : root.lan-mode ? UiSurface.edge : WorkbenchStyle.ink;
+                    outline-focused: true;
                     animate outline-color { duration: 120ms; }
                     if root.remote-id-input == "": Text {
-                        x: 12px; width: parent.width - 24px; height: parent.height;
+                        x: root.lan-mode ? 12px : 20px; width: parent.width - 2 * self.x; height: parent.height;
                         text: root.lan-mode ? "home.example.net:52888" : GalleryStrings.texts[86];
-                        font-size: 13px; color: ControlStyle.input-placeholder; vertical-alignment: center;
+                        font-size: root.lan-mode ? 13px : 16px; font-weight: root.lan-mode ? 400 : 600;
+                        color: ControlStyle.input-placeholder; vertical-alignment: center;
                     }
                     remote-id-editor := TextInput {
-                        x: 12px; width: parent.width - 24px; height: parent.height;
+                        x: root.lan-mode ? 12px : 20px; width: parent.width - 2 * self.x; height: parent.height;
                         text <=> root.remote-id-input; font-size: root.lan-mode ? 18px : 24px; font-weight: 600; letter-spacing: root.lan-mode ? 0px : 1px;
                         input-type: root.lan-mode ? InputType.text : InputType.number; color: WorkbenchStyle.text;
                         accessible-label: root.lan-mode ? GalleryStrings.texts[234] : UiStrings.remote-id;
@@ -1871,17 +1874,22 @@ export component MainWindow inherits Window {
                     }
                 }
                 Text {
-                    x: 16px; y: 133px; width: parent.width - 32px; height: 24px;
+                    x: 16px; y: root.lan-mode ? 133px : 96px; width: parent.width - 32px; height: 24px;
                     text: root.connection-input-error != "" ? root.connection-input-error
                         : root.lan-mode ? GalleryStrings.texts[87] : "";
                     font-size: 11px; color: root.connection-input-error != "" ? #be3d42 : WorkbenchStyle.muted-text; wrap: word-wrap;
                 }
                 WorkbenchButton {
-                    x: 16px; y: 158px; width: parent.width - 32px; height: 36px;
-                    primary: true;
+                    x: 16px; y: root.lan-mode ? 158px : 122px; width: parent.width - 32px; height: root.lan-mode ? 36px : 44px;
+                    primary: true; text-size: 14px;
                     text: root.connection-pending || root.lan-connecting ? GalleryStrings.texts[56] : UiStrings.connect;
                     enabled: !root.connection-pending && !root.lan-connecting;
                     clicked => { root.submit-connection(); }
+                }
+                if !root.lan-mode: Text {
+                    x: 16px; y: 172px; width: parent.width - 32px; height: 18px;
+                    text: "Если прямой путь закрыт, сеанс пойдёт через наш сервер";
+                    font-size: 11px; color: WorkbenchStyle.muted-text; overflow: elide;
                 }
             }
         }
@@ -1909,7 +1917,7 @@ export component MainWindow inherits Window {
             recent-heading := Text {
                 x: 20px; y: 0px; height: 32px;
                 width: min(self.preferred-width, recent-group-filter.x - history-switch.width - self.x - 24px);
-                text: UiStrings.recent-connections; font-size: 15px; font-weight: 600;
+                text: UiStrings.recent-connections; font-size: 17px; font-weight: 800;
                 color: WorkbenchStyle.text; vertical-alignment: center; overflow: elide;
             }
             history-switch := ModeSwitch {
@@ -2370,7 +2378,12 @@ export component MainWindow inherits Window {
                         font-size: 11px; font-weight: 500;
                     }
                 }
-                if status-bar.show-version: Text {
+                if root.account-signed-in && root.account-plan != "": Text {
+                    text: root.account-plan;
+                    horizontal-stretch: 0;
+                    font-size: 11px; font-weight: 600; color: WorkbenchStyle.text; vertical-alignment: center;
+                }
+                if status-bar.show-version && !root.account-signed-in: Text {
                     text: root.current-version;
                     horizontal-stretch: 0;
                     font-size: 11px; color: WorkbenchStyle.muted-text; vertical-alignment: center;
