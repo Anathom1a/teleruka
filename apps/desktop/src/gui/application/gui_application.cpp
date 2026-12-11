@@ -3090,7 +3090,8 @@ void GuiApplication::BindMainCallbacks(bool gallery_window) {
 #endif
   });
   main->on_open_feedback_github([this, main] {
-    if (!OpenUrl("mailto:support@teleruka.ru?subject=Teleruka")) {
+    // Обращения в поддержку — в личном кабинете на сайте (почтового ящика может не быть).
+    if (!OpenUrl("https://teleruka.ru/account/support")) {
       main->set_feedback_succeeded(false);
       main->set_feedback_status(UiText(localization::Literal(
           "无法打开浏览器，请访问 GitHub 项目页面。", localization_language_index_)));
