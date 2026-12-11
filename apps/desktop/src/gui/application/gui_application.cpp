@@ -565,8 +565,21 @@ std::string InitialOf(const std::string& name) {
   return first;
 }
 
-void ApplyAccount(ui::MainWindow& w, const account::Result& r, bool signed_out) {
+bool PaidPlan(const account::Profile& p) { return !p.plan_id.empty() && p.plan_id != "free"; }
+
+// Teleruka: на бесплатном тарифе «Только через ретранслятор» выключен и недоступен.
+void ApplyRelayPlan(ui::MainWindow& w, ConfigCenter& config, bool paid) {
+  w.set_account_paid(paid);
+  if (!paid && config.IsForceRelay()) {
+    config.SetForceRelay(false);
+    w.set_force_relay_enabled(config.IsForceRelay());
+  }
+}
+
+void ApplyAccount(ui::MainWindow& w, const account::Result& r, bool signed_out,
+                  ConfigCenter* config = nullptr) {
   w.set_account_busy(false);
+  if (config && (r.ok || signed_out)) ApplyRelayPlan(w, *config, r.ok && PaidPlan(r.profile));
   if (r.ok) {
     w.set_account_signed_in(true);
     w.set_account_error("");
@@ -3025,7 +3038,7 @@ void GuiApplication::BindMainCallbacks(bool gallery_window) {
       auto r = account::Login(email, password, id, host);
       if (r.ok && !account::SaveToken(dir, r.token)) LOG_WARN("Could not save the account token");
       slint::invoke_from_event_loop([this, r = std::move(r)] {
-        ApplyAccount(*ui_->main, r, false);
+        ApplyAccount(*ui_->main, r, false, config_center_.get());
         if (!r.ok) ui_->main->set_account_error(slint::SharedString(r.error));
       });
     }).detach();
@@ -3039,7 +3052,7 @@ void GuiApplication::BindMainCallbacks(bool gallery_window) {
       const bool revoked = !r.ok && r.status == 401;
       if (revoked) account::ForgetToken(dir);
       slint::invoke_from_event_loop([this, r = std::move(r), revoked] {
-        ApplyAccount(*ui_->main, r, revoked);
+        ApplyAccount(*ui_->main, r, revoked, config_center_.get());
       });
     }).detach();
   });
@@ -3082,7 +3095,7 @@ void GuiApplication::BindMainCallbacks(bool gallery_window) {
           : "Время на подтверждение истекло. Нажмите «Войти через сайт» ещё раз.";
       slint::invoke_from_event_loop([this, r = std::move(r), error] {
         ui_->main->set_account_site_code("");
-        ApplyAccount(*ui_->main, r, false);
+        ApplyAccount(*ui_->main, r, false, config_center_.get());
         if (!error.empty()) ui_->main->set_account_error(slint::SharedString(error));
       });
     }).detach();
@@ -3091,7 +3104,7 @@ void GuiApplication::BindMainCallbacks(bool gallery_window) {
     const auto dir = path_manager_->GetConfigPath();
     const auto token = account::LoadToken(dir);
     account::ForgetToken(dir);
-    ApplyAccount(*ui_->main, account::Result{}, true);
+    ApplyAccount(*ui_->main, account::Result{}, true, config_center_.get());
     if (!token.empty()) std::thread([token] { account::Logout(token); }).detach();
   });
   main->on_prepare_vb_cable([this] {
@@ -4872,6 +4885,23 @@ void GuiApplication::SyncMainWindow() {
           {"type", "access_response"}, {"request_id", id}, {"accept", accept},
           {"permissions", permissions}}.dump();
       PeerSendSignalMessage(peer_, message.data(), message.size());
+#if _WIN32 && CROSSDESK_PORTABLE
+      // Команды от имени администратора и окна UAC работают через службу:
+      // владелец сейчас у компьютера, поэтому ставим её сразу (одно окно UAC).
+      if (accept && (permissions & kAccessAdmin) &&
+          portable_service_install_state_.load(std::memory_order_acquire) !=
+              PortableServiceInstallState::installing) {
+        JoinPortableWindowsServiceInstallThread();
+        portable_service_prompt_checked_ = false;
+        CheckPortableWindowsService();
+        if (!portable_service_installed_) {
+          portable_service_install_state_.store(PortableServiceInstallState::idle,
+                                                std::memory_order_release);
+          show_portable_service_install_window_ = true;
+          StartPortableWindowsServiceInstall();
+        }
+      }
+#endif
     });
     }
     if (seconds > 0) {
@@ -4958,14 +4988,16 @@ void GuiApplication::SyncMainWindow() {
   if (!account_checked_) {
     account_checked_ = true;
     const auto dir = path_manager_->GetConfigPath();
-    if (auto token = account::LoadToken(dir); !token.empty()) {
+    if (auto token = account::LoadToken(dir); token.empty()) {
+      ApplyRelayPlan(*ui_->main, *config_center_, false);
+    } else {
       std::thread([this, dir, token = std::move(token)] {
         auto r = account::Me(token);
         // A revoked token signs out; a network failure keeps the saved sign-in.
         const bool revoked = !r.ok && r.status == 401;
         if (revoked) account::ForgetToken(dir);
         slint::invoke_from_event_loop([this, r = std::move(r), revoked] {
-          ApplyAccount(*ui_->main, r, revoked);
+          ApplyAccount(*ui_->main, r, revoked, config_center_.get());
         });
       }).detach();
     }

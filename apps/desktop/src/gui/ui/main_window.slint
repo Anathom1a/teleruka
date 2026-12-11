@@ -987,6 +987,8 @@ export component MainWindow inherits Window {
     in property <string> settings-save-error;
     in property <bool> host-proxy-save-pending;
     in-out property <bool> force-relay-enabled: false;
+    // Teleruka: «Только через ретранслятор» — на платных тарифах.
+    in property <bool> account-paid: false;
     in-out property <bool> self-hosted-enabled: false;
     in property <bool> allow-self-hosted: false;
     in-out property <bool> autostart-enabled: false;
@@ -3698,9 +3700,9 @@ export component MainWindow inherits Window {
                                 enabled: root.ip-direct-enabled-draft;
                             }
                             if root.proxy-mode-index == 0 || root.proxy-mode-index == 3: SettingsToggleRow {
-                                label: UiStrings.force-relay;
+                                label: root.account-paid ? UiStrings.force-relay : UiStrings.force-relay + " (на платных тарифах)";
                                 checked <=> root.force-relay-enabled;
-                                enabled: !root.settings-session-active && !root.ip-only-draft;
+                                enabled: root.account-paid && !root.settings-session-active && !root.ip-only-draft;
                             }
                             if root.proxy-mode-index == 1 || root.proxy-mode-index == 2: SettingsToggleRow {
                                 label: UiStrings.force-relay;
