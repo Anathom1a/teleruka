@@ -13,6 +13,7 @@
 #include <mutex>
 #include <shared_mutex>
 #include <string>
+#include <thread>
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
@@ -31,12 +32,60 @@
 #endif
 
 #if _WIN32
+#include <windows.h>
+#include <wtsapi32.h>
+
 #include "interactive_state.h"
 #include "service_host.h"
 #endif
 
 namespace crossdesk {
 namespace {
+
+#ifdef _WIN32
+std::wstring Widen(const std::string& text) {
+  if (text.empty()) return {};
+  const int size = MultiByteToWideChar(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), nullptr, 0);
+  std::wstring out(size > 0 ? size : 0, L'\0');
+  if (size > 0)
+    MultiByteToWideChar(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), out.data(), size);
+  return out;
+}
+
+// The service keeps the connection when Teleruka itself is closed. A request
+// to connect then appears as a system message box in the user's session; it
+// declines itself after 30 seconds, like the window in the app.
+void AskInUserSession(MiniRtcPeerPtr* peer, std::string request_id, std::string from,
+                      std::string name) {
+  std::thread([peer, request_id = std::move(request_id), from = std::move(from),
+               name = std::move(name)] {
+    DWORD session = 0;
+    if (!ProcessIdToSessionId(GetCurrentProcessId(), &session) || session == 0)
+      session = WTSGetActiveConsoleSessionId();
+    std::string pretty;
+    for (size_t i = 0; i < from.size(); ++i) {
+      if (i && (from.size() - i) % 3 == 0) pretty += ' ';
+      pretty += from[i];
+    }
+    const std::string who = name.empty() ? std::string("Кто-то") : name;
+    std::wstring title = L"Teleruka \u00b7 запрос доступа";
+    std::wstring text = Widen(who + " хочет подключиться к этому компьютеру.\n"
+        "Компьютер " + pretty + ".\n\n"
+        "Разрешайте, только если ждёте этого человека.\n"
+        "Разрешить подключение?");
+    DWORD response = 0;
+    const BOOL shown = WTSSendMessageW(WTS_CURRENT_SERVER_HANDLE, session, title.data(),
+        static_cast<DWORD>(title.size() * sizeof(wchar_t)), text.data(),
+        static_cast<DWORD>(text.size() * sizeof(wchar_t)),
+        MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2 | MB_TOPMOST | MB_SETFOREGROUND, 30,
+        &response, TRUE);
+    const bool accept = shown && response == IDYES;
+    const std::string message = nlohmann::json{
+        {"type", "access_response"}, {"request_id", request_id}, {"accept", accept}}.dump();
+    PeerSendSignalMessage(peer, message.data(), message.size());
+  }).detach();
+}
+#endif
 
 #if defined(_WIN32)
 constexpr HostPlatform kClientPlatform = HostPlatform::Windows;
@@ -161,6 +210,15 @@ void PeerEventHandler::OnSignalMessage(const char* message, size_t size,
   if (type == "access_request") {
     const auto id = j.value("request_id", "");
     if (id.empty() || id.size() > 64) return;
+#ifdef _WIN32
+    if (runtime->unattended_host_) {
+      // An open Teleruka window got it above and shows its own prompt.
+      if (!runtime->local_gui_ready_.load())
+        AskInUserSession(runtime->peer_, id, j.value("from", "").substr(0, 32),
+                         j.value("name", "").substr(0, 64));
+      return;
+    }
+#endif
     std::lock_guard lock(runtime->access_mutex_);
     runtime->access_request_id_ = id;
     runtime->access_request_from_ = j.value("from", "").substr(0, 32);
