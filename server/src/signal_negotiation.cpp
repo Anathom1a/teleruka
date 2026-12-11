@@ -2,6 +2,8 @@
 #include "controller_identity.h"
 #include "session_recovery.h"
 
+#include <openssl/rand.h>
+#include <vector>
 #include <openssl/sha.h>
 
 #include <algorithm>
@@ -786,10 +788,7 @@ bool SignalNegotiation::join_transmission(websocketpp::connection_hdl hdl,
     send_msg_(hdl, failure);
     return true;
   }
-  AuthenticateDevice(
-      hdl, source_address, transmission_id, password, failure,
-      DeviceAuthLimiter::Operation::RemoteConnection, dispatch,
-      [this, hdl, transmission_id, user_id, request_id] {
+  auto proceed = [this, hdl, transmission_id, user_id, request_id] {
         std::string host_id =
             transmission_manager_->GetHostIdOfTransmission(transmission_id);
         websocketpp::connection_hdl host_hdl =
@@ -837,8 +836,122 @@ bool SignalNegotiation::join_transmission(websocketpp::connection_hdl hdl,
         if (recovery_) recovery_->Issue(transmission_id, host_id, user_id, hdl);
         AddConnectionIceConfig(message, host_id);
         send_msg_(host_hdl, message);
-      });
+      };
+  if (!password.empty() && TakeAccessGrant(password, transmission_id, user_id)) {
+    LOG_INFO("Join [{}] by approved access request", transmission_id);
+    proceed();
+    return true;
+  }
+  AuthenticateDevice(hdl, source_address, transmission_id, password, failure,
+                     DeviceAuthLimiter::Operation::RemoteConnection, dispatch,
+                     std::move(proceed));
 
+  return true;
+}
+
+namespace {
+std::string RandomHex(size_t bytes) {
+  std::vector<unsigned char> raw(bytes);
+  if (RAND_bytes(raw.data(), static_cast<int>(raw.size())) != 1) return {};
+  static const char* digits = "0123456789abcdef";
+  std::string out;
+  for (auto b : raw) {
+    out += digits[b >> 4];
+    out += digits[b & 15];
+  }
+  return out;
+}
+constexpr auto kAccessRequestTtl = std::chrono::seconds(35);
+constexpr auto kAccessGrantTtl = std::chrono::seconds(60);
+constexpr size_t kAccessMax = 10000;
+}  // namespace
+
+void SignalNegotiation::PruneAccess() {
+  const auto now = std::chrono::steady_clock::now();
+  for (auto it = access_requests_.begin(); it != access_requests_.end();)
+    it = it->second.expires < now ? access_requests_.erase(it) : std::next(it);
+  for (auto it = access_grants_.begin(); it != access_grants_.end();)
+    it = it->second.expires < now ? access_grants_.erase(it) : std::next(it);
+}
+
+bool SignalNegotiation::TakeAccessGrant(const std::string& grant, const std::string& host_id,
+                                        const std::string& guest_id) {
+  PruneAccess();
+  auto it = access_grants_.find(grant);
+  if (it == access_grants_.end() || it->second.host_id != host_id ||
+      it->second.guest_id != guest_id)
+    return false;
+  access_grants_.erase(it);
+  return true;
+}
+
+bool SignalNegotiation::access_request(websocketpp::connection_hdl hdl, const json& j) {
+  std::string target;
+  if (!GetStringField(j, "transmission_id", target) || target.empty() || target.size() > 64)
+    return false;
+  std::string name = j.value("name", "");
+  if (name.size() > 64) name.resize(64);
+  const std::string guest_id = transmission_manager_->GetUserId(hdl);
+  if (guest_id.empty() || guest_id == target) return false;
+  json reply = {{"type", "access_result"}, {"transmission_id", target}};
+  if (join_blocked_ && join_blocked_(guest_id)) {
+    reply["status"] = "daily_limit";
+    send_msg_(hdl, reply);
+    return true;
+  }
+  PruneAccess();
+  const std::string host_id = transmission_manager_->GetHostIdOfTransmission(target);
+  const auto host_hdl = transmission_manager_->GetWsHandle(host_id);
+  if (host_id.empty() || host_hdl.expired()) {
+    reply["status"] = "unavailable";
+    send_msg_(hdl, reply);
+    return true;
+  }
+  // One pending request per controller and computer; a flood is not forwarded.
+  for (const auto& [id, r] : access_requests_) {
+    if (r.host_id == host_id && r.guest_id == guest_id) {
+      reply["status"] = "pending";
+      send_msg_(hdl, reply);
+      return true;
+    }
+  }
+  if (access_requests_.size() >= kAccessMax) {
+    reply["status"] = "busy";
+    send_msg_(hdl, reply);
+    return true;
+  }
+  const std::string request_id = RandomHex(16);
+  if (request_id.empty()) return false;
+  access_requests_[request_id] = {host_id, guest_id, hdl,
+                                  std::chrono::steady_clock::now() + kAccessRequestTtl};
+  send_msg_(host_hdl, {{"type", "access_request"}, {"request_id", request_id},
+                       {"from", guest_id}, {"name", name}});
+  reply["status"] = "sent";
+  send_msg_(hdl, reply);
+  return true;
+}
+
+bool SignalNegotiation::access_response(websocketpp::connection_hdl hdl, const json& j) {
+  std::string request_id;
+  if (!GetStringField(j, "request_id", request_id)) return false;
+  PruneAccess();
+  auto it = access_requests_.find(request_id);
+  if (it == access_requests_.end()) return true;  // Expired: nothing to do.
+  if (transmission_manager_->GetUserId(hdl) != it->second.host_id) return false;
+  const auto request = it->second;
+  access_requests_.erase(it);
+  json reply = {{"type", "access_result"}, {"transmission_id", request.host_id}};
+  if (j.value("accept", false) && access_grants_.size() < kAccessMax) {
+    const std::string grant = RandomHex(24);
+    if (grant.empty()) return false;
+    access_grants_[grant] = {request.host_id, request.guest_id,
+                             std::chrono::steady_clock::now() + kAccessGrantTtl};
+    reply["status"] = "granted";
+    reply["grant"] = grant;
+  } else {
+    reply["status"] = "denied";
+  }
+  if (!request.guest.expired()) send_msg_(request.guest, reply);
   return true;
 }
 

@@ -1950,6 +1950,12 @@ void SignalServer::ProcessMessage(
         valid = signal_negotiation_->query_user_id_list(hdl, j, state->source_address,
                                                 dispatch);
         break;
+      case "access_request"_H:
+        valid = signal_negotiation_->access_request(hdl, j);
+        break;
+      case "access_response"_H:
+        valid = signal_negotiation_->access_response(hdl, j);
+        break;
       case "join_transmission"_H:
         valid = signal_negotiation_->join_transmission(hdl, j, state->source_address,
                                                dispatch);

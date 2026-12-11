@@ -7,6 +7,7 @@
 #ifndef _SIGNAL_NEGOTIATION_H_
 #define _SIGNAL_NEGOTIATION_H_
 
+#include <chrono>
 #include <deque>
 #include <map>
 #include <mutex>
@@ -58,6 +59,11 @@ class SignalNegotiation {
                   const CredentialDispatch& dispatch = {},
                   std::function<void()> on_login = {});
   bool leave_transmission(websocketpp::connection_hdl hdl, const json& j);
+  // Teleruka: access by approval. The controller asks without a password,
+  // the host accepts or declines, and an accepted request yields a one-time
+  // grant that join_transmission accepts in place of the password.
+  bool access_request(websocketpp::connection_hdl hdl, const json& j);
+  bool access_response(websocketpp::connection_hdl hdl, const json& j);
   bool disconnect_peer(websocketpp::connection_hdl hdl, const json& j);
   bool query_user_id_list(websocketpp::connection_hdl hdl, const json& j,
                           const std::string& source_address = "",
@@ -175,6 +181,20 @@ class SignalNegotiation {
                        const std::string& delivery_id);
   SessionRecovery* recovery_ = nullptr;
   std::function<bool(const std::string&)> join_blocked_;
+  struct AccessRequest {
+    std::string host_id, guest_id;
+    websocketpp::connection_hdl guest;
+    std::chrono::steady_clock::time_point expires;
+  };
+  struct AccessGrant {
+    std::string host_id, guest_id;
+    std::chrono::steady_clock::time_point expires;
+  };
+  void PruneAccess();
+  bool TakeAccessGrant(const std::string& grant, const std::string& host_id,
+                       const std::string& guest_id);
+  std::map<std::string, AccessRequest> access_requests_;
+  std::map<std::string, AccessGrant> access_grants_;
 };
 
 #endif
