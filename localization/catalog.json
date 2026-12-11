@@ -6457,7 +6457,7 @@
     "服务安装失败。请确认 CrossDesk.exe、crossdesk_service.exe、crossdesk_session_helper.exe 位于同一便携目录中，并在系统弹窗中允许管理员权限。": {
       "zh-Hans": "服务安装失败。请确认 Teleruka.exe、crossdesk_service.exe、crossdesk_session_helper.exe 位于同一便携目录中，并在系统弹窗中允许管理员权限。",
       "en": "Service installation failed. Make sure Teleruka.exe, crossdesk_service.exe, and crossdesk_session_helper.exe are in the same portable folder, then approve the administrator prompt.",
-      "ru": "Не удалось установить службу. Убедитесь, что Teleruka.exe, crossdesk_service.exe и crossdesk_session_helper.exe находятся в одной папке портативной версии, затем подтвердите запрос прав администратора.",
+      "ru": "Не удалось установить службу. Убедитесь, что Teleruka.exe, teleruka_service.exe и teleruka_session_helper.exe находятся в одной папке портативной версии, затем подтвердите запрос прав администратора.",
       "zh-Hant": "服務安裝失敗。請確認 Teleruka.exe、crossdesk_service.exe、crossdesk_session_helper.exe 位於同一便攜目錄中，並在系統彈窗中允許管理員許可權。",
       "ja": "サービスのインストールに失敗しました。Teleruka.exe、crossdesk_service.exe、crossdesk_session_helper.exe が同じポータブル フォルダー内にあることを確認し、管理者プロンプトを承認します。",
       "ko": "서비스 설치에 실패했습니다.Teleruka.exe, crossdesk_service.exe 및 crossdesk_session_helper.exe가 동일한 휴대용 폴더에 있는지 확인한 다음 관리자 프롬프트를 승인하십시오.",

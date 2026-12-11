@@ -263,13 +263,13 @@ export global UiStrings {
     in-out property <string> wayland-recommendation-title;
     in-out property <string> wayland-recommendation-message;
     in-out property <string> wayland-notice-acknowledge: "Got it";
-    in-out property <string> service-setup-title: "Install CrossDesk Service";
+    in-out property <string> service-setup-title: "Install Teleruka Service";
     in-out property <string> service-setup-message: "Administrator permission is required to control this device while it is locked.";
     in-out property <string> service-settings-label: "Lock-screen control service";
     in-out property <string> install-service: "Install";
     in-out property <string> service-installed: "Installed";
     in-out property <string> repair-service: "Repair";
-    in-out property <string> service-repair-title: "Repair CrossDesk Service";
+    in-out property <string> service-repair-title: "Repair Teleruka Service";
     in-out property <string> service-repair-message;
     in-out property <string> do-not-remind: "Do not remind again";
     in-out property <string> notification: "Notification";
@@ -4038,7 +4038,7 @@ export component MainWindow inherits Window {
             width: min(480px, parent.width - 40px);
             height: min(416px, parent.height - 32px);
             title: UiStrings.release-notes;
-            header-status: "CrossDesk " + root.current-version;
+            header-status: "Teleruka " + root.current-version;
             close-label: MessageStrings.close;
             close => { root.dismiss-release-welcome(); }
             VerticalLayout {
