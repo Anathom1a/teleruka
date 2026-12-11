@@ -1586,7 +1586,7 @@ export component MainWindow inherits Window {
                 width: (parent.width - 16px) / 2; height: parent.height;
                 Rectangle { x: 16px; y: 19px; width: 12px; height: 12px; border-radius: 6px; border-width: 3px; border-color: WorkbenchStyle.ink; background: white; }
                 Text { x: 36px; y: 14px; width: parent.width - 52px; height: 22px; overflow: elide; text: root.lan-mode ? "ЭТОТ КОМПЬЮТЕР В СЕТИ" : "ЭТОТ КОМПЬЮТЕР"; font-size: 12px; font-weight: 800; letter-spacing: 0.8px; color: WorkbenchStyle.muted-text; vertical-alignment: center; }
-                Text { x: 16px; y: root.lan-mode ? 38px : 88px; width: parent.width - 32px; height: 18px; text: root.lan-mode ? GalleryStrings.texts[69] : "Продиктуйте номер и пароль тому, кто будет помогать"; font-size: 12px; color: WorkbenchStyle.muted-text; overflow: elide; }
+                Text { x: 16px; y: root.lan-mode ? 38px : 88px; width: parent.width - 32px; height: 18px; text: root.lan-mode ? GalleryStrings.texts[69] : "Продиктуйте номер и пароль помощнику"; font-size: 12px; color: WorkbenchStyle.muted-text; overflow: elide; }
                 local-address-label := Text { visible: root.lan-mode; x: 16px; y: 68px; height: 18px; text: root.lan-mode ? GalleryStrings.texts[71] : UiStrings.local-id; font-size: 12px; color: WorkbenchStyle.muted-text; vertical-alignment: top; }
                 lan-switch-ip-metrics := Text {
                     visible: false; accessible-role: none;
@@ -1655,7 +1655,7 @@ export component MainWindow inherits Window {
                         text: root.local-id; font-size: 38px; font-weight: 800; letter-spacing: 1px;
                     }
                     if !root.lan-mode: Text {
-                        x: 0px; width: copy-separator.x - self.x - 4px; height: parent.height;
+                        x: 0px; width: parent.width; height: parent.height;
                         text: root.local-id;
                         font-size: id-metrics.font-size * min(1, self.width / max(1px, id-metrics.preferred-width));
                         font-weight: 800; letter-spacing: self.font-size / 24; overflow: elide;
@@ -1750,6 +1750,7 @@ export component MainWindow inherits Window {
                         }
                     }
                     copy-button := CopyButton {
+                        visible: root.lan-mode;
                         x: parent.width - self.width - 2px; y: 2px;
                         feedback: root.copy-target == CopyTarget.address ? root.copy-feedback : CopyFeedback.idle;
                         tooltip: root.lan-mode ? GalleryStrings.texts[76] : GalleryStrings.texts[77];
@@ -1833,10 +1834,12 @@ export component MainWindow inherits Window {
                     CopyButton {
                         x: copy-button.x; y: copy-button.y;
                         feedback: root.copy-target == CopyTarget.password ? root.copy-feedback : CopyFeedback.idle;
-                        tooltip: GalleryStrings.texts[241];
+                        tooltip: root.lan-mode ? GalleryStrings.texts[241] : "Скопировать номер и пароль";
                         enabled: root.active-password != "" && !(root.lan-mode ? root.lan-password-pending : root.password-change-pending);
                         dismiss-feedback => { root.copy-feedback = CopyFeedback.idle; }
-                        clicked => { root.show-copy-feedback(CopyTarget.password, root.copy-password(root.active-password)); }
+                        clicked => { root.show-copy-feedback(CopyTarget.password, root.copy-password(root.lan-mode ? root.active-password
+                            : "Номер: " + root.local-id + "
+Пароль: " + root.active-password)); }
                     }
                 }
             }
@@ -1896,7 +1899,7 @@ export component MainWindow inherits Window {
                 }
                 if !root.lan-mode: Text {
                     x: 16px; y: 172px; width: parent.width - 32px; height: 18px;
-                    text: "Если прямой путь закрыт, сеанс пойдёт через наш сервер";
+                    text: "Если прямой путь закрыт — пойдёт через наш сервер";
                     font-size: 11px; color: WorkbenchStyle.muted-text; overflow: elide;
                 }
             }
