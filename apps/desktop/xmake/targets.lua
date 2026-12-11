@@ -135,7 +135,8 @@ function setup_targets()
         elseif is_os("macosx") then
             add_files("apps/desktop/src/platform/macos/system_info.cpp",
                 "apps/desktop/src/platform/macos/screen_lock.cpp",
-                "apps/desktop/src/platform/macos/desktop_automation.mm")
+                "apps/desktop/src/platform/macos/desktop_automation.mm",
+                "apps/desktop/src/platform/macos/remote_shell.cpp")
             add_files("apps/desktop/src/platform/macos/drop_directory.mm", {mxxflags = "-fobjc-arc"})
             add_frameworks("AppKit", "ApplicationServices", "Security", "CoreFoundation", {public = true})
         elseif is_os("linux") then

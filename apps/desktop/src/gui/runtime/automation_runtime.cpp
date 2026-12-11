@@ -1,8 +1,9 @@
 #include "runtime/gui_runtime.h"
 #include <algorithm>
+#include <atomic>
 #include <stream_names.h>
 #include "screen_lock.h"
-#ifdef _WIN32
+#if defined(_WIN32) || defined(__APPLE__)
 #include <thread>
 
 #include "platform/windows/remote_shell.h"
@@ -70,7 +71,7 @@ void GuiRuntime::HandleAutomation(const std::string& remote_id,
         }
       });
 #endif
-#ifdef _WIN32
+#if defined(_WIN32) || defined(__APPLE__)
     } else if (method == "shell") {
       // Teleruka: only for a controller let in with «Командная строка» ticked.
       const auto& arguments = request.at("arguments");
