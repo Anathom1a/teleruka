@@ -1490,9 +1490,10 @@ export component MainWindow inherits Window {
             visible: !root.gallery-mode;
             x: connection-mode-switch.visible ? connection-mode-switch.x + connection-mode-switch.width + 8px : 20px;
             y: connection-mode-switch.y;
-            width: 80px; height: 28px;
+            width: gallery-label-metrics.preferred-width + 32px; height: 30px;
             normal-background: white;
             text: GalleryStrings.texts[54];
+            gallery-label-metrics := Text { visible: false; accessible-role: none; text: GalleryStrings.texts[54]; font-size: 13px; font-weight: 600; }
             z: 8;
             clicked => { root.open-gallery(); }
         }
