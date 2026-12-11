@@ -1838,8 +1838,7 @@ export component MainWindow inherits Window {
                         enabled: root.active-password != "" && !(root.lan-mode ? root.lan-password-pending : root.password-change-pending);
                         dismiss-feedback => { root.copy-feedback = CopyFeedback.idle; }
                         clicked => { root.show-copy-feedback(CopyTarget.password, root.copy-password(root.lan-mode ? root.active-password
-                            : "Номер: " + root.local-id + "
-Пароль: " + root.active-password)); }
+                            : "Номер: " + root.local-id + "\nПароль: " + root.active-password)); }
                     }
                 }
             }
