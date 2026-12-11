@@ -203,7 +203,7 @@ cat > build_pkg_temp/Distribution <<EOF
         <pkg-ref id="cn.crossdesk.microphone.driver"/>
     </choice>
     <pkg-ref id="cn.crossdesk.microphone.driver" version="1">CrossDeskMicrophone.pkg</pkg-ref>
-    <pkg-ref id="${IDENTIFIER}" version="${APP_VERSION}" onConclusion="none">crossdesk-component.pkg</pkg-ref>
+    <pkg-ref id="${IDENTIFIER}" version="${APP_VERSION}" onConclusion="none">${APP_NAME}-component.pkg</pkg-ref>
 </installer-gui-script>
 EOF
 
