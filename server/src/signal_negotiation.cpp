@@ -888,9 +888,14 @@ void SignalNegotiation::PruneAccess() {
 bool SignalNegotiation::TakeAccessGrant(const std::string& grant, const std::string& host_id,
                                         const std::string& guest_id) {
   PruneAccess();
+  // The app asks over its own device connection (ID) and joins over a
+  // controller connection of the same device (C-ID): both are that device.
+  const auto device = [](const std::string& id) {
+    return id.rfind("C-", 0) == 0 ? id.substr(2) : id;
+  };
   auto it = access_grants_.find(grant);
   if (it == access_grants_.end() || it->second.host_id != host_id ||
-      it->second.guest_id != guest_id)
+      device(it->second.guest_id) != device(guest_id))
     return false;
   access_grants_.erase(it);
   return true;
