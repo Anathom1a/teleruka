@@ -34,10 +34,10 @@ export class TerminalPanel {
     return {
       ...this.sessions.describe(view),
       terminal_command: {
-        command: "crossdesk-mcp",
+        command: "teleruka-mcp",
         args: ["view", "--view", view.id, "--config-dir", this.sessions.store.directory],
       },
-      next_step: "Show terminal_command to the user to run in a separate interactive terminal on this host. It displays the existing MCP session and accepts credentials locally. Never run it inside MCP stdio or capture its video into chat. Then wait with crossdesk_get_session(view_id, wait_ms: 25000).",
+      next_step: "Show terminal_command to the user to run in a separate interactive terminal on this host. It displays the existing MCP session and accepts credentials locally. Never run it inside MCP stdio or capture its video into chat. Then wait with teleruka_get_session(view_id, wait_ms: 25000).",
     };
   }
 

@@ -24,92 +24,92 @@ const icon = (name: keyof typeof icons) => `<svg class="icon icon-${name}" viewB
 const root = document.querySelector<HTMLDivElement>("#app")!;
 root.innerHTML = `
 <header class="app-header">
-  <div class="brand"><img class="brand-logo" src="${CROSSDESK_LOGO}" alt="" width="24" height="24"><h1>CrossDesk</h1><span class="brand-context">Agent 会话</span></div>
-  <div class="header-right"><button id="details-toggle" class="quiet" aria-expanded="false" aria-controls="sidebar">${icon("info")}<span id="details-label">会话详情</span></button><span class="connection" id="connection" role="status"><span id="connection-label">等待连接</span></span></div>
+  <div class="brand"><img class="brand-logo" src="${CROSSDESK_LOGO}" alt="" width="24" height="24"><h1>Teleruka</h1><span class="brand-context">Сеанс ИИ-агента</span></div>
+  <div class="header-right"><button id="details-toggle" class="quiet" aria-expanded="false" aria-controls="sidebar">${icon("info")}<span id="details-label">Подробности сеанса</span></button><span class="connection" id="connection" role="status"><span id="connection-label">Ждёт подключения</span></span></div>
 </header>
 <div id="error" role="alert" hidden></div>
 <main>
-  <button id="details-backdrop" class="details-backdrop" aria-label="关闭会话详情" tabindex="-1" hidden></button>
+  <button id="details-backdrop" class="details-backdrop" aria-label="Закрыть подробности" tabindex="-1" hidden></button>
   <aside id="sidebar" aria-labelledby="sidebar-title">
-    <div class="sidebar-heading"><h2 id="sidebar-title">授权 Agent 连接</h2><button id="details-close" class="quiet icon-button" aria-label="关闭会话详情">×</button></div>
-    <div id="connect-form" role="form" aria-label="连接远程电脑">
-      <p class="authorization-note">选择设备并授权后，Agent 将继续任务。你可以在这里查看画面或暂停控制。</p>
+    <div class="sidebar-heading"><h2 id="sidebar-title">Разрешить агенту подключение</h2><button id="details-close" class="quiet icon-button" aria-label="Закрыть подробности">×</button></div>
+    <div id="connect-form" role="form" aria-label="Подключение к компьютеру">
+      <p class="authorization-note">Выберите компьютер и разрешите доступ — агент продолжит работу. Здесь можно смотреть экран и приостановить управление.</p>
       <fieldset id="connection-fields">
-        <label for="device">设备</label><select id="device"><option value="">连接新设备</option></select>
+        <label for="device">Компьютер</label><select id="device"><option value="">Новый компьютер</option></select>
         <div id="new-device">
-          <label for="device-id">设备 ID</label><input id="device-id" inputmode="numeric" autocomplete="off" placeholder="输入 9 位设备 ID" maxlength="11">
+          <label for="device-id">Номер компьютера</label><input id="device-id" inputmode="numeric" autocomplete="off" placeholder="9 цифр, например 123 456 789" maxlength="11">
         </div>
-        <label for="password">访问密码</label><div class="password-field"><input id="password" type="password" autocomplete="off" maxlength="256" placeholder="输入远端访问密码"><button type="button" id="password-toggle" aria-label="显示密码" aria-pressed="false">显示</button></div>
-        <label for="mode">授权范围</label><select id="mode" aria-describedby="mode-description"><option value="observe">仅查看画面</option><option value="control">允许 Agent 操作</option></select>
-        <p class="field-hint" id="mode-description">Agent 可以查看屏幕，无法操作键鼠。</p>
-        <details class="preferences"><summary>保存与授权</summary>
-          <div id="new-device-label"><label for="label">设备备注 <span class="optional">可选</span></label><input id="label" placeholder="例如：工作电脑" maxlength="80"></div>
+        <label for="password">Пароль</label><div class="password-field"><input id="password" type="password" autocomplete="off" maxlength="256" placeholder="Пароль из программы Teleruka"><button type="button" id="password-toggle" aria-label="Показать пароль" aria-pressed="false">Показать</button></div>
+        <label for="mode">Что разрешить</label><select id="mode" aria-describedby="mode-description"><option value="observe">Только смотреть</option><option value="control">Разрешить управлять</option></select>
+        <p class="field-hint" id="mode-description">Агент видит экран, но не управляет мышью и клавиатурой.</p>
+        <details class="preferences"><summary>Сохранение</summary>
+          <div id="new-device-label"><label for="label">Название <span class="optional">необязательно</span></label><input id="label" placeholder="Например: рабочий компьютер" maxlength="80"></div>
           <div class="checks">
-            <label><input id="save" type="checkbox"><span>保存设备</span></label>
-            <label><input id="remember" type="checkbox" disabled><span>记住密码<small>保存在本机系统凭据库</small></span></label>
-            <label><input id="remember-unlock" type="checkbox" disabled><span>保存锁屏密码并允许自动解锁<small>独立保存在本机系统凭据库</small></span></label>
-            <label><input id="authorize" type="checkbox" disabled><span>允许下次自动连接<small>沿用本次授权范围</small></span></label>
+            <label><input id="save" type="checkbox"><span>Сохранить компьютер</span></label>
+            <label><input id="remember" type="checkbox" disabled><span>Запомнить пароль<small>Хранится в диспетчере учётных данных Windows</small></span></label>
+            <label><input id="remember-unlock" type="checkbox" disabled><span>Сохранить пароль экрана блокировки и разблокировать автоматически<small>Хранится отдельно в диспетчере учётных данных</small></span></label>
+            <label><input id="authorize" type="checkbox" disabled><span>Подключаться автоматически в следующий раз<small>С теми же разрешениями</small></span></label>
           </div>
-          <div id="saved-unlock-field" hidden><label for="saved-unlock-password">系统锁屏密码</label><input id="saved-unlock-password" type="password" autocomplete="off" maxlength="256"></div>
+          <div id="saved-unlock-field" hidden><label for="saved-unlock-password">Пароль экрана блокировки</label><input id="saved-unlock-password" type="password" autocomplete="off" maxlength="256"></div>
         </details>
-        <details id="advanced"><summary>高级设置</summary>
-          <label for="server">服务器</label><input id="server" value="api.crossdesk.cn" autocomplete="off">
-          <div class="row"><div><label for="port">端口</label><input id="port" type="number" min="1" max="65535" value="9099"></div><div><label for="display">显示器索引</label><input id="display" type="number" min="0" max="63" value="0"></div></div>
+        <details id="advanced"><summary>Дополнительно</summary>
+          <label for="server">Сервер</label><input id="server" value="api.teleruka.ru" autocomplete="off">
+          <div class="row"><div><label for="port">Порт</label><input id="port" type="number" min="1" max="65535" value="9099"></div><div><label for="display">Номер монитора</label><input id="display" type="number" min="0" max="63" value="0"></div></div>
         </details>
       </fieldset>
-      <button id="connect" type="button" class="primary" disabled><span id="connect-label">授权并连接</span>${icon("arrow")}</button>
-      <p class="privacy">密码不会发送到 Agent 对话中。</p>
+      <button id="connect" type="button" class="primary" disabled><span id="connect-label">Разрешить и подключиться</span>${icon("arrow")}</button>
+      <p class="privacy">Пароль не попадает в переписку с агентом.</p>
     </div>
     <div id="session-card" hidden>
-      <div class="device-card"><div class="device-icon">${icon("monitor")}</div><div class="device-identity"><strong id="session-device">远程电脑</strong><span id="session-platform">已连接</span></div></div>
-      <dl class="session-details"><div id="session-device-id-row" hidden><dt>设备 ID</dt><dd id="session-device-id"></dd></div><div><dt>访问权限</dt><dd id="session-access"></dd></div><div><dt>显示器</dt><dd id="session-display"></dd></div><div><dt>Agent 状态</dt><dd id="session-agent"></dd></div><div><dt>锁屏密码</dt><dd id="session-unlock-credential"></dd></div><div id="session-unlock-row" hidden><dt>解锁状态</dt><dd class="session-unlock-details"><span id="session-unlock-state"></span></dd></div></dl>
-      <label class="check"><input id="recovery" type="checkbox"><span>断线自动恢复</span></label>
-      <p class="session-note">关闭页面不会断开连接。</p>
+      <div class="device-card"><div class="device-icon">${icon("monitor")}</div><div class="device-identity"><strong id="session-device">Компьютер</strong><span id="session-platform">Подключено</span></div></div>
+      <dl class="session-details"><div id="session-device-id-row" hidden><dt>Номер компьютера</dt><dd id="session-device-id"></dd></div><div><dt>Доступ</dt><dd id="session-access"></dd></div><div><dt>Монитор</dt><dd id="session-display"></dd></div><div><dt>Агент</dt><dd id="session-agent"></dd></div><div><dt>Пароль блокировки</dt><dd id="session-unlock-credential"></dd></div><div id="session-unlock-row" hidden><dt>Разблокировка</dt><dd class="session-unlock-details"><span id="session-unlock-state"></span></dd></div></dl>
+      <label class="check"><input id="recovery" type="checkbox"><span>Восстанавливать связь</span></label>
+      <p class="session-note">Если закрыть страницу, подключение сохранится.</p>
     </div>
   </aside>
-  <section class="workspace" aria-label="远程画面与会话控制">
+  <section class="workspace" aria-label="Экран и управление сеансом">
     <div class="viewer-card">
       <div class="viewer-toolbar">
-        <div class="viewer-title"><h2 id="device-name">远程画面</h2><span id="agent-state" role="status">等待授权</span></div>
+        <div class="viewer-title"><h2 id="device-name">Экран компьютера</h2><span id="agent-state" role="status">Ждёт разрешения</span></div>
         <div class="viewer-controls">
-          <button id="return-agent" class="soft" hidden>${icon("arrow")}<span>交还 Agent</span></button>
-          <button id="pause" title="暂停 Agent 控制" hidden disabled>${icon("pause")}<span id="pause-label">暂停 Agent</span></button>
-          <button id="more-toggle" class="quiet icon-button" aria-label="会话选项" title="会话选项" aria-expanded="false" aria-controls="session-menu" aria-haspopup="dialog">${icon("more")}</button>
+          <button id="return-agent" class="soft" hidden>${icon("arrow")}<span>Вернуть агенту</span></button>
+          <button id="pause" title="Приостановить управление агентом" hidden disabled>${icon("pause")}<span id="pause-label">Пауза агента</span></button>
+          <button id="more-toggle" class="quiet icon-button" aria-label="Параметры сеанса" title="Параметры сеанса" aria-expanded="false" aria-controls="session-menu" aria-haspopup="dialog">${icon("more")}</button>
         </div>
       </div>
-      <div id="attention" class="attention" role="status" hidden><span>Agent 等待系统解锁</span><button id="unlock-open" type="button" hidden>输入密码</button></div>
+      <div id="attention" class="attention" role="status" hidden><span>Агент ждёт разблокировки</span><button id="unlock-open" type="button" hidden>Ввести пароль</button></div>
       <div class="screen" id="screen">
-        <canvas id="frame" role="img" aria-label="远程桌面实时画面" hidden></canvas>
+        <canvas id="frame" role="img" aria-label="Экран удалённого компьютера" hidden></canvas>
         <canvas id="agent-cursor" aria-hidden="true"></canvas>
-        <textarea id="remote-input" aria-label="远程键盘输入" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+        <textarea id="remote-input" aria-label="Ввод с клавиатуры" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
         <div class="control-halo" aria-hidden="true"></div>
-        <div id="empty"><div class="empty-icon">${icon("monitor")}</div><h3 id="empty-title">未连接设备</h3><p id="empty-description">选择设备并输入访问密码。</p></div>
-        <div class="stale" id="stale" role="status" hidden>画面暂未更新</div>
+        <div id="empty"><div class="empty-icon">${icon("monitor")}</div><h3 id="empty-title">Компьютер не подключён</h3><p id="empty-description">Выберите компьютер и введите пароль.</p></div>
+        <div class="stale" id="stale" role="status" hidden>Изображение не обновлялось</div>
       </div>
-      <div class="telemetry"><span id="video-state">待连接</span><div class="stream-metrics"><span id="resolution">—</span><span id="fps">—</span></div><span id="session-info">等待设备连接</span></div>
+      <div class="telemetry"><span id="video-state">Не подключено</span><div class="stream-metrics"><span id="resolution">—</span><span id="fps">—</span></div><span id="session-info">Ждёт подключения компьютера</span></div>
     </div>
-    <div class="video-options"><button id="video-retry" hidden>重新加载画面</button><button id="video-browser" hidden>在浏览器中观看</button></div>
+    <div class="video-options"><button id="video-retry" hidden>Обновить изображение</button><button id="video-browser" hidden>Открыть в браузере</button></div>
     <p id="panel-status" class="panel-status" role="status" hidden></p>
   </section>
 </main>
-<div id="session-menu" class="session-menu" role="dialog" aria-label="会话选项" hidden>
-  <p class="menu-caption">查看与人工干预</p>
-  <button id="focus-view" class="quiet" aria-label="放大画面" aria-pressed="false" disabled>${icon("expand")}<span id="focus-label">放大画面</span></button>
-  <button id="take-over" class="quiet" disabled>${icon("mouse")}<span id="take-over-label">人工接管</span></button>
-  <div class="menu-audio"><button id="audio-play" class="quiet" aria-label="播放声音" aria-pressed="false" disabled>${icon("volume")}<span id="audio-label">播放声音</span></button><label class="audio-volume"><span>音量</span><input id="audio-volume" type="range" min="0" max="1" step="0.05" value="1" disabled></label></div>
-  <button id="disconnect" class="quiet danger" disabled>${icon("power")}<span>断开连接</span></button>
-  <p class="menu-note">断开会结束当前远程会话。</p>
+<div id="session-menu" class="session-menu" role="dialog" aria-label="Параметры сеанса" hidden>
+  <p class="menu-caption">Смотреть и вмешаться</p>
+  <button id="focus-view" class="quiet" aria-label="Увеличить" aria-pressed="false" disabled>${icon("expand")}<span id="focus-label">Увеличить</span></button>
+  <button id="take-over" class="quiet" disabled>${icon("mouse")}<span id="take-over-label">Взять управление</span></button>
+  <div class="menu-audio"><button id="audio-play" class="quiet" aria-label="Включить звук" aria-pressed="false" disabled>${icon("volume")}<span id="audio-label">Включить звук</span></button><label class="audio-volume"><span>Громкость</span><input id="audio-volume" type="range" min="0" max="1" step="0.05" value="1" disabled></label></div>
+  <button id="disconnect" class="quiet danger" disabled>${icon("power")}<span>Отключиться</span></button>
+  <p class="menu-note">Отключение завершит сеанс.</p>
 </div>
 <dialog id="unlock-dialog" class="unlock-dialog" aria-labelledby="unlock-title" aria-describedby="unlock-status">
-  <div class="unlock-dialog-header"><h2 id="unlock-title">解锁远程电脑</h2><button id="unlock-close" type="button" aria-label="关闭解锁弹窗">×</button></div>
+  <div class="unlock-dialog-header"><h2 id="unlock-title">Разблокировать компьютер</h2><button id="unlock-close" type="button" aria-label="Закрыть окно разблокировки">×</button></div>
   <p id="unlock-status" role="status"></p>
   <form id="unlock-form">
-    <label for="unlock-password">系统锁屏密码</label><input id="unlock-password" type="password" autocomplete="off" maxlength="256" required autofocus>
-    <div class="checks"><label><input id="unlock-remember" type="checkbox"><span>保存密码并允许以后自动解锁<small>独立保存在本机系统凭据库</small></span></label></div>
-    <div class="unlock-buttons"><button id="unlock-submit" class="primary" type="submit">解锁</button><button id="unlock-cancel" type="button">取消解锁</button></div>
+    <label for="unlock-password">Пароль экрана блокировки</label><input id="unlock-password" type="password" autocomplete="off" maxlength="256" required autofocus>
+    <div class="checks"><label><input id="unlock-remember" type="checkbox"><span>Сохранить пароль и разблокировать автоматически<small>Хранится отдельно в диспетчере учётных данных</small></span></label></div>
+    <div class="unlock-buttons"><button id="unlock-submit" class="primary" type="submit">Разблокировать</button><button id="unlock-cancel" type="button">Отменить разблокировку</button></div>
   </form>
 </dialog>
-<div id="unlock-toast" class="unlock-toast" role="status" hidden><div><strong id="unlock-toast-title"></strong><p id="unlock-toast-message"></p></div><button id="unlock-toast-close" type="button" aria-label="关闭解锁提示">×</button></div>`;
+<div id="unlock-toast" class="unlock-toast" role="status" hidden><div><strong id="unlock-toast-title"></strong><p id="unlock-toast-message"></p></div><button id="unlock-toast-close" type="button" aria-label="Закрыть подсказку">×</button></div>`;
 const element = <T extends HTMLElement = HTMLElement>(id: string) =>
   document.getElementById(id) as T;
 const input = (id: string) => element<HTMLInputElement>(id);
@@ -144,68 +144,68 @@ const humanInput = new HumanInput(element("screen"), element<HTMLTextAreaElement
   (args) => invoke("input", args), showError);
 function ownsInput() { return status.control_owner === "human" && status.human_view === context?.view_id; }
 const messages: Record<string, string> = {
-  AUDIO_INVALID: "远端音频格式无效。",
-  AUDIO_UNAVAILABLE: "尚未收到远端声音，请检查远端音频捕获权限。",
-  HUMAN_CONTROL_ACTIVE: "远端正在由人工操作，请先交还 Agent。",
-  STALE_OBSERVATION: "画面已变化，请等待新画面后继续操作。",
-  STALE_CONTROL: "控制权已交接。",
-  INPUT_QUEUE_FULL: "输入过快，已释放按键，请稍后继续。",
-  NATIVE_INPUT_UNSUPPORTED: "请更新原生 CLI 以启用人工接管。",
-  VIDEO_UNSUPPORTED: "当前浏览器不支持此视频格式，请使用支持 WebCodecs 的浏览器。",
-  VIDEO_UNAVAILABLE: "视频通道暂不可用。可重新加载画面；内嵌面板受限时请在浏览器中观看。",
-  VIDEO_FIRST_FRAME_TIMEOUT: "等待视频首帧超时。可重新加载画面。",
-  VIDEO_POLICY_BLOCKED: "宿主的安全策略阻止了实时视频连接。",
-  VIDEO_INVALID: "视频格式发生变化，请重新加载画面。",
-  VIDEO_LIMIT: "观看面板数量已达上限，请关闭其他面板。",
-  AUTH_FAILED: "访问密码错误，请重新输入。",
-  AUTH_REQUIRED: "请输入访问密码，或在本机 setup 中配置凭据。",
-  CONNECTION_FAILED: "连接失败，请检查设备是否在线及服务器设置。",
-  CONNECTION_TIMEOUT: "等待远端画面超时，请检查远端状态后重试。",
-  CONNECTION_LOST: "远程连接已中断。请检查远端状态并重新连接。",
-  signaling_timeout: "连接信令服务器超时，请检查本机网络、代理和服务器状态。",
-  signaling_disconnected: "信令连接已中断，请检查本机网络、代理和服务器状态。",
-  server_restarting: "服务器升级中",
-  signaling_login_failed: "信令服务器登录失败，请检查服务器配置。",
-  tls_certificate_error: "信令服务器证书验证失败，请检查证书和本机时间。",
-  cli_identity_not_supported: "信令服务器需要支持 CLI 身份注册，请更新服务器。",
-  join_request_failed: "发送设备连接请求失败，请检查信令连接。",
-  incorrect_password: "访问密码错误，请重新输入。",
-  device_not_found: "设备 ID 无效或已过期，请确认设备 ID。",
-  device_offline_or_unavailable: "远端设备暂不可连接，请检查被控端的在线状态。",
-  connection_timeout: "等待远端连接超时，请检查被控端和网络状态。",
-  connection_failed: "远端连接建立失败，请检查双方网络和中继服务器状态。",
-  connection_lost: "远端连接已中断，请检查双方网络状态。",
-  remote_disconnected: "远端已断开连接。",
-  display_not_available: "所选显示器当前不可用，请检查显示器索引。",
-  media_initialization_failed: "本机媒体组件初始化失败，请检查原生 CLI 运行环境。",
-  control_event_overflow: "连接事件队列已满，请稍后重新连接。",
-  SESSION_REPLACED: "连接已恢复，请使用更新后的会话。",
-  SESSION_LIMIT: "活动连接已达到八个，请先断开一个连接。",
-  DEVICE_BUSY: "此设备已有活动连接。",
-  CREDENTIAL_STORE_UNAVAILABLE: "系统凭据库不可用，密码未保存。",
-  CREDENTIAL_ROLLBACK_FAILED: "凭据保存中断，请通过本机 setup 重新配置密码。",
+  AUDIO_INVALID: "Неверный формат звука.",
+  AUDIO_UNAVAILABLE: "Звук не приходит — проверьте разрешение на захват звука на том компьютере.",
+  HUMAN_CONTROL_ACTIVE: "Сейчас управляет человек — сначала верните управление агенту.",
+  STALE_OBSERVATION: "Изображение изменилось, дождитесь нового кадра.",
+  STALE_CONTROL: "Управление передано.",
+  INPUT_QUEUE_FULL: "Слишком быстрый ввод — клавиши отпущены, продолжите чуть позже.",
+  NATIVE_INPUT_UNSUPPORTED: "Обновите Teleruka CLI, чтобы брать управление на себя.",
+  VIDEO_UNSUPPORTED: "Браузер не поддерживает этот формат видео — используйте Chrome или Edge.",
+  VIDEO_UNAVAILABLE: "Видео недоступно. Обновите изображение или откройте в браузере.",
+  VIDEO_FIRST_FRAME_TIMEOUT: "Первый кадр не пришёл вовремя. Обновите изображение.",
+  VIDEO_POLICY_BLOCKED: "Политика безопасности приложения запретила видео.",
+  VIDEO_INVALID: "Формат видео изменился, обновите изображение.",
+  VIDEO_LIMIT: "Открыто слишком много панелей просмотра, закройте лишние.",
+  AUTH_FAILED: "Неверный пароль, введите снова.",
+  AUTH_REQUIRED: "Введите пароль или сохраните его командой setup.",
+  CONNECTION_FAILED: "Не удалось подключиться — проверьте, что компьютер в сети.",
+  CONNECTION_TIMEOUT: "Изображение не пришло вовремя, проверьте компьютер и повторите.",
+  CONNECTION_LOST: "Подключение прервалось. Проверьте компьютер и подключитесь снова.",
+  signaling_timeout: "Сервер Teleruka не ответил вовремя — проверьте интернет и прокси.",
+  signaling_disconnected: "Связь с сервером Teleruka прервалась — проверьте интернет и прокси.",
+  server_restarting: "Сервер обновляется",
+  signaling_login_failed: "Сервер Teleruka отказал во входе.",
+  tls_certificate_error: "Не удалось проверить сертификат сервера — проверьте время на компьютере.",
+  cli_identity_not_supported: "Сервер не поддерживает вход CLI.",
+  join_request_failed: "Не удалось отправить запрос на подключение.",
+  incorrect_password: "Неверный пароль, введите снова.",
+  device_not_found: "Неверный номер компьютера.",
+  device_offline_or_unavailable: "Компьютер недоступен — проверьте, что Teleruka на нём запущена.",
+  connection_timeout: "Компьютер не ответил вовремя.",
+  connection_failed: "Не удалось установить связь — проверьте сеть с обеих сторон.",
+  connection_lost: "Связь прервалась — проверьте сеть с обеих сторон.",
+  remote_disconnected: "Компьютер отключился.",
+  display_not_available: "Выбранный монитор недоступен.",
+  media_initialization_failed: "Не удалось запустить медиакомпоненты Teleruka CLI.",
+  control_event_overflow: "Очередь событий переполнена, переподключитесь позже.",
+  SESSION_REPLACED: "Подключение восстановлено, используйте новый сеанс.",
+  SESSION_LIMIT: "Уже восемь подключений — отключите одно.",
+  DEVICE_BUSY: "К этому компьютеру уже есть подключение.",
+  CREDENTIAL_STORE_UNAVAILABLE: "Диспетчер учётных данных недоступен, пароль не сохранён.",
+  CREDENTIAL_ROLLBACK_FAILED: "Пароль не сохранился — задайте его заново командой setup.",
   PAIRING_REQUIRED:
-    "请在终端运行 Agent 工具结果中的 setup --open-panel 配对命令，再打开面板。",
-  PANEL_UNAUTHORIZED: "面板授权已失效，请重新打开。",
-  VIEW_UNAUTHORIZED: "此面板已失效，请使用最新打开的面板。",
-  CONTROL_DENIED: "当前会话没有控制权限，或已被人工暂停。",
-  UNLOCK_PENDING: "请先完成或取消当前解锁请求。",
-  UNLOCK_CREDENTIAL_REQUIRED: "请输入系统锁屏密码。",
-  UNLOCK_EXPIRED: "解锁请求已失效，请让 Agent 重新观察锁屏并发起请求。",
-  UNLOCK_NOT_CONFIRMED: "系统解锁状态尚待确认，请检查远端画面。",
-  NATIVE_UNLOCK_UNSUPPORTED: "请更新原生 CLI，以启用锁屏解锁。",
-  SAVE_DEVICE_REQUIRED: "请先保存设备，再保存锁屏密码。",
-  SAVE_UNLOCK_REQUIRED: "请勾选保存锁屏密码。",
+    "Выполните в терминале команду setup --open-panel из ответа агента и откройте панель снова.",
+  PANEL_UNAUTHORIZED: "Доступ панели истёк, откройте её снова.",
+  VIEW_UNAUTHORIZED: "Эта панель устарела, используйте последнюю открытую.",
+  CONTROL_DENIED: "У сеанса нет права управления или оно приостановлено.",
+  UNLOCK_PENDING: "Сначала завершите или отмените текущую разблокировку.",
+  UNLOCK_CREDENTIAL_REQUIRED: "Введите пароль экрана блокировки.",
+  UNLOCK_EXPIRED: "Запрос разблокировки устарел — пусть агент посмотрит на экран и запросит снова.",
+  UNLOCK_NOT_CONFIRMED: "Разблокировка не подтверждена, посмотрите на экран.",
+  NATIVE_UNLOCK_UNSUPPORTED: "Обновите Teleruka CLI для разблокировки экрана.",
+  SAVE_DEVICE_REQUIRED: "Сначала сохраните компьютер, потом пароль блокировки.",
+  SAVE_UNLOCK_REQUIRED: "Отметьте «Сохранить пароль экрана блокировки».",
   NATIVE_PACKAGE_MISSING:
-    "缺少对应平台的 CLI 运行组件，请检查包安装是否启用了 optional dependencies。",
-  INVALID_ARGUMENT: "请检查设备 ID、服务器和输入内容。",
-  DEVICE_ALIAS_CONFLICT: "这个备注已属于另一台设备，请换一个备注。",
+    "Не найден Teleruka CLI для этой системы — переустановите пакет.",
+  INVALID_ARGUMENT: "Проверьте номер компьютера и сервер.",
+  DEVICE_ALIAS_CONFLICT: "Это название уже занято другим компьютером.",
 };
 function text(id: string, value: string) {
   if (element(id).textContent !== value) element(id).textContent = value;
 }
 function platformName(platform?: string) {
-  return ({ macos: "macOS", windows: "Windows", linux: "Linux", android: "Android", ios: "iOS" } as Record<string, string>)[platform ?? ""] ?? "远程电脑";
+  return ({ macos: "macOS", windows: "Windows", linux: "Linux", android: "Android", ios: "iOS" } as Record<string, string>)[platform ?? ""] ?? "Компьютер";
 }
 function resetMetrics() {
   humanInput.setFrame(undefined);
@@ -218,7 +218,7 @@ function resetMetrics() {
 function setFocus(focused: boolean) {
   root.classList.toggle("focus-mode", focused);
   const button = element<HTMLButtonElement>("focus-view");
-  const label = focused ? "还原布局" : "放大画面";
+  const label = focused ? "Обычный вид" : "Увеличить";
   text("focus-label", label);
   if (focused) setDetails(false);
   button.setAttribute("aria-pressed", String(focused));
@@ -231,7 +231,7 @@ function setDetails(open: boolean) {
   root.classList.toggle("details-open", open);
   element("details-backdrop").hidden = !open;
   element("details-toggle").setAttribute("aria-expanded", String(open));
-  text("details-label", open ? "收起详情" : "会话详情");
+  text("details-label", open ? "Свернуть" : "Подробности сеанса");
   if (open) { setSessionMenu(false, false); element("details-close").focus(); }
   else if (restoreFocus && !root.classList.contains("focus-mode")) element("details-toggle").focus();
 }
@@ -278,27 +278,27 @@ window.addEventListener("keydown", (event) => {
 });
 function hidePassword() {
   input("password").type = "password";
-  text("password-toggle", "显示");
-  element("password-toggle").setAttribute("aria-label", "显示密码");
+  text("password-toggle", "Показать");
+  element("password-toggle").setAttribute("aria-label", "Показать пароль");
   element("password-toggle").setAttribute("aria-pressed", "false");
 }
 element("password-toggle").onclick = () => {
   if (input("password").type === "text") return hidePassword();
   input("password").type = "text";
-  text("password-toggle", "隐藏");
-  element("password-toggle").setAttribute("aria-label", "隐藏密码");
+  text("password-toggle", "Скрыть");
+  element("password-toggle").setAttribute("aria-label", "Скрыть пароль");
   element("password-toggle").setAttribute("aria-pressed", "true");
 };
 select("mode").onchange = () => {
   text("mode-description", select("mode").value === "control"
-    ? "Agent 可以操作键鼠，你可以随时暂停。"
-    : "Agent 可以查看屏幕，无法操作键鼠。");
+    ? "Агент управляет мышью и клавиатурой; вы можете приостановить его в любой момент."
+    : "Агент видит экран, но не управляет мышью и клавиатурой.");
 };
 function showError(error: unknown) {
   const code = error instanceof Error ? error.message : "INTERNAL_ERROR";
   element("error").textContent =
     messages[code] ??
-    `操作未完成（${/^[A-Z_]+$/.test(code) ? code : "CONNECTION_ERROR"}）`;
+    `Не получилось (${/^[A-Z_]+$/.test(code) ? code : "CONNECTION_ERROR"})`;
   element("error").hidden = false;
 }
 function check(result: Data): Data {
@@ -317,7 +317,7 @@ async function devices() {
     input("port").value = String(result.defaults.port);
   }
   const chosen = select("device").value || context?.device_alias || "";
-  select("device").replaceChildren(new Option("连接新设备", ""));
+  select("device").replaceChildren(new Option("Новый компьютер", ""));
   savedDevices = result.devices ?? [];
   for (const d of savedDevices)
     select("device").add(
@@ -336,8 +336,8 @@ function deviceChanged() {
   element("new-device-label").hidden = saved;
   input("server").disabled = input("port").disabled = saved;
   input("password").placeholder = saved
-    ? "留空使用已保存的密码"
-    : "输入远端访问密码";
+    ? "Пусто — использовать сохранённый пароль"
+    : "Пароль из программы Teleruka";
 }
 select("device").onchange = deviceChanged;
 input("save").onchange = () => {
@@ -393,12 +393,12 @@ function renderUnlock(s: Data) {
   const device = savedDevices.find((d) => d.device_alias === s.device_alias);
   if (request?.credential_saved && device) device.unlock_credential_provider = "keyring";
   const provider = request?.credential_saved ? "keyring" : device?.unlock_credential_provider;
-  text("session-unlock-credential", provider === "keyring" ? "已保存 · 自动解锁"
-    : provider === "environment" ? "环境变量 · 自动解锁" : "待配置");
+  text("session-unlock-credential", provider === "keyring" ? "Сохранён · автоматически"
+    : provider === "environment" ? "Из переменной окружения · автоматически" : "Не задан");
   element("session-unlock-row").hidden = !visible;
   const states: Record<string, string> = {
-    preparing: "准备中", awaiting_password: "等待密码", submitting: "提交中",
-    submitted: "已提交", verifying: "验证中", verified: "已解锁", cancelled: "已取消", failed: "提交失败",
+    preparing: "Подготовка", awaiting_password: "Ждёт пароль", submitting: "Отправка",
+    submitted: "Отправлено", verifying: "Проверка", verified: "Разблокирован", cancelled: "Отменено", failed: "Не отправлено",
   };
   text("session-unlock-state", states[request?.state] ?? "—");
   element("session-unlock-state").dataset.state = request?.state ?? "";
@@ -411,16 +411,16 @@ function renderUnlock(s: Data) {
   element<HTMLButtonElement>("unlock-submit").disabled = unlockBusy;
   element<HTMLButtonElement>("unlock-cancel").disabled = unlockBusy;
   text("unlock-status", unlockError || (unlockBusy || request?.state === "submitting"
-    ? "正在提交解锁，请稍候。" : "请确认远端系统密码框已聚焦，然后输入锁屏密码。"));
+    ? "Отправляю разблокировку…" : "Убедитесь, что на том компьютере выбрано поле пароля, и введите пароль."));
   if (visible && pending && stateChanged) openUnlockDialog();
   if (visible && finished) {
-    text("unlock-toast-title", request.state === "verified" ? "系统已解锁" : request.state === "submitted" ? "解锁请求已提交"
-      : request.state === "cancelled" ? "解锁已取消" : "解锁操作未完成");
-    let message = ["submitted", "verified"].includes(request.state) ? "Agent 将检查画面并继续任务。" : "";
-    if (request.credential_saved) message = "锁屏密码已保存，Agent 将检查画面并继续任务。";
-    if (request.error) message = messages[request.error.code] ?? "请检查远端画面后再发起解锁。";
+    text("unlock-toast-title", request.state === "verified" ? "Компьютер разблокирован" : request.state === "submitted" ? "Разблокировка отправлена"
+      : request.state === "cancelled" ? "Разблокировка отменена" : "Разблокировка не завершена");
+    let message = ["submitted", "verified"].includes(request.state) ? "Агент проверит экран и продолжит." : "";
+    if (request.credential_saved) message = "Пароль сохранён, агент проверит экран и продолжит.";
+    if (request.error) message = messages[request.error.code] ?? "Посмотрите на экран, прежде чем разблокировать.";
     if (request.persistence_error) message = request.persistence_error === "UNLOCK_NOT_CONFIRMED"
-      ? "锁屏密码需要在解锁确认后保存，请检查远端画面。" : "密码保存失败，可通过本机 setup 重新配置。";
+      ? "Пароль сохранится после подтверждения разблокировки." : "Пароль не сохранился, задайте его командой setup.";
     text("unlock-toast-message", message);
     element("unlock-toast-message").hidden = !message;
     element("unlock-toast").dataset.state = request.state;
@@ -445,7 +445,7 @@ element<HTMLFormElement>("unlock-form").onsubmit = async (event) => {
     renderStatus({ ...status, unlock: result.unlock });
     await devices();
   } catch (error) {
-    unlockError = messages[error instanceof Error ? error.message : ""] ?? "解锁请求暂时无法提交，请检查连接状态。";
+    unlockError = messages[error instanceof Error ? error.message : ""] ?? "Не удалось отправить разблокировку, проверьте подключение.";
   }
   finally { args.password = undefined; unlockBusy = false; renderUnlock(status); }
 };
@@ -456,7 +456,7 @@ element("unlock-cancel").onclick = async () => {
     const result = await invoke("unlock", { request_id: unlockRequestId, cancel: true });
     renderStatus({ ...status, unlock: result.unlock });
   } catch (error) {
-    unlockError = messages[error instanceof Error ? error.message : ""] ?? "取消请求暂时无法提交，请检查连接状态。";
+    unlockError = messages[error instanceof Error ? error.message : ""] ?? "Не удалось отменить, проверьте подключение.";
     renderUnlock(status);
   }
 };
@@ -469,14 +469,14 @@ function renderStatus(s: Data) {
   status = s;
   element<HTMLButtonElement>("audio-play").disabled = !connected || usePreview;
   input("audio-volume").disabled = !connected || usePreview;
-  const audioLabel = audioPlayer.enabled ? "静音" : "播放声音";
+  const audioLabel = audioPlayer.enabled ? "Без звука" : "Включить звук";
   text("audio-label", audioLabel);
   element("audio-play").setAttribute("aria-label", audioLabel);
   element("audio-play").setAttribute("aria-pressed", String(audioPlayer.enabled));
   element("audio-play").title = audioLabel;
   if (!connected || changedSession) audioPlayer.flush();
   humanInput.update(connected && ownsInput() ? s.human_input_epoch : undefined);
-  text("take-over-label", ownsInput() ? "交还 Agent" : "人工接管");
+  text("take-over-label", ownsInput() ? "Вернуть агенту" : "Взять управление");
   element("take-over").setAttribute("aria-pressed", String(ownsInput()));
   element<HTMLButtonElement>("take-over").disabled = !connected || !s.control_allowed ||
     s.viewer_input_protocol !== "events/1" || controlBusy || (!imageAt && !ownsInput());
@@ -490,32 +490,32 @@ function renderStatus(s: Data) {
   root.dataset.connecting = String(connecting);
   root.dataset.controlling = String(connected && s.control === true && s.control_allowed === true && !s.human_paused);
   element("connection").dataset.state = connected ? "online" : connecting ? "connecting" : lost && !disconnectedByUser ? "offline" : "idle";
-  text("connection-label", connected ? "已连接" : connecting ? "正在连接" : lost ? "未连接" : "等待连接");
+  text("connection-label", connected ? "Подключено" : connecting ? "Подключение" : lost ? "Не подключено" : "Ждёт подключения");
   element("connect-form").hidden = connected || s.state === "reconnecting";
   element("session-card").hidden = !connected && s.state !== "reconnecting";
-  text("sidebar-title", hasSession ? "会话详情" : "授权 Agent 连接");
-  text("device-name", hasSession ? s.device_alias || "远程电脑" : "远程画面");
+  text("sidebar-title", hasSession ? "Подробности сеанса" : "Разрешить агенту подключение");
+  text("device-name", hasSession ? s.device_alias || "Компьютер" : "Экран компьютера");
   if (!hasSession || changedSession) { setDetails(false); setSessionMenu(false, false); }
   // Native control state describes permissions/ownership, not task execution.
   const agentState = s.state === "reconnecting" ? "recovering" : !connected ? "idle"
     : s.control_owner === "human" ? "human" : s.human_paused ? "paused"
     : s.unlock?.state === "awaiting_password" ? "unlock"
     : !s.control_allowed ? "observe" : s.control ? "enabled" : "idle";
-  const agentLabel = s.state === "reconnecting" ? "正在恢复连接" : !connected ? "等待授权"
-    : agentState === "human" ? ownsInput() ? "人工接管中 · Agent 已让出控制" : "其他面板正在人工操作"
-    : agentState === "paused" ? "Agent 控制已暂停" : agentState === "unlock" ? "Agent 等待系统解锁"
-    : agentState === "observe" ? "Agent 仅查看" : agentState === "enabled" ? "Agent 控制已启用" : "Agent 控制未启用";
+  const agentLabel = s.state === "reconnecting" ? "Восстанавливаю связь" : !connected ? "Ждёт разрешения"
+    : agentState === "human" ? ownsInput() ? "Управляет человек · агент на паузе" : "Управление в другой панели"
+    : agentState === "paused" ? "Агент приостановлен" : agentState === "unlock" ? "Агент ждёт разблокировки"
+    : agentState === "observe" ? "Агент только смотрит" : agentState === "enabled" ? "Агент управляет" : "Агент не управляет";
   text("agent-state", agentLabel);
   element("agent-state").dataset.state = agentState;
   const platform = platformName(s.platform);
-  text("session-info", connected ? `${platform} · 显示器 ${(s.display ?? 0) + 1}` : "等待设备连接");
-  text("session-device", s.device_alias || "远程电脑");
+  text("session-info", connected ? `${platform} · монитор ${(s.display ?? 0) + 1}` : "Ждёт подключения компьютера");
+  text("session-device", s.device_alias || "Компьютер");
   text("session-platform", platform);
   const device = savedDevices.find((d) => d.device_alias === s.device_alias);
   element("session-device-id-row").hidden = !device;
   text("session-device-id", device ? String(device.device_id).replace(/(\d{3})(?=\d)/g, "$1 ") : "");
-  text("session-access", s.control_allowed ? "查看与操作" : "仅查看");
-  text("session-display", `显示器 ${(s.display ?? 0) + 1}`);
+  text("session-access", s.control_allowed ? "Смотреть и управлять" : "Только смотреть");
+  text("session-display", `Монитор ${(s.display ?? 0) + 1}`);
   text("session-agent", agentLabel);
   input("recovery").checked = s.reconnect_enabled === true;
   input("recovery").disabled = !s.session_id;
@@ -523,14 +523,14 @@ function renderStatus(s: Data) {
   element<HTMLButtonElement>("pause").disabled = !connected || !s.control_allowed || controlBusy || s.control_owner === "human";
   element("pause").hidden = !connected || !s.control_allowed || s.control_owner === "human";
   element("pause").classList.toggle("soft", !!s.human_paused);
-  const pauseLabel = s.human_paused ? "恢复 Agent" : "暂停 Agent";
+  const pauseLabel = s.human_paused ? "Продолжить агента" : "Пауза агента";
   text("pause-label", pauseLabel);
-  element("pause").title = s.human_paused ? "恢复 Agent 控制" : "暂停 Agent 控制";
+  element("pause").title = s.human_paused ? "Вернуть управление агенту" : "Приостановить управление агентом";
   element<HTMLButtonElement>("disconnect").disabled = !s.session_id || controlBusy || busy;
   element<HTMLButtonElement>("connect").disabled = busy || connected || !invoke;
   element<HTMLFieldSetElement>("connection-fields").disabled = busy;
   element("connect").setAttribute("aria-busy", String(busy));
-  text("connect-label", busy ? "正在连接…" : "授权并连接");
+  text("connect-label", busy ? "Подключение…" : "Разрешить и подключиться");
   if (!connected) {
     element("frame").hidden = true;
     element("empty").hidden = false;
@@ -543,9 +543,9 @@ function renderStatus(s: Data) {
     element("empty").hidden = false;
   }
   if (!imageAt && !videoFailed && !videoRetryCount) {
-    text("empty-title", connecting || connected ? "正在建立远程连接" : lost ? "会话已结束" : "未连接设备");
-    text("empty-description", connecting || connected ? "正在等待远端画面，请稍候。" : lost ? "请重新连接设备。" : "选择设备并输入访问密码。");
-    text("video-state", connecting || connected ? "等待画面" : "待连接");
+    text("empty-title", connecting || connected ? "Устанавливаю связь" : lost ? "Сеанс завершён" : "Компьютер не подключён");
+    text("empty-description", connecting || connected ? "Жду изображение…" : lost ? "Подключитесь снова." : "Выберите компьютер и введите пароль.");
+    text("video-state", connecting || connected ? "Жду изображение" : "Не подключено");
     element("video-state").dataset.state = "idle";
   }
 }
@@ -700,10 +700,10 @@ async function startPreview() {
         videoRetryAt = performance.now() + delay;
         ++videoRetryCount;
         element("video-retry").hidden = false;
-        text("video-state", "正在恢复画面");
+        text("video-state", "Восстанавливаю изображение");
         element("video-state").dataset.state = "stale";
-        text("empty-title", "正在恢复远端画面");
-        text("empty-description", `等待首帧超时，正在重试（${videoRetryCount}/${firstFrameRetryDelaysMs.length}）。`);
+        text("empty-title", "Восстанавливаю изображение");
+        text("empty-description", `Первый кадр не пришёл, повторяю (${videoRetryCount}/${firstFrameRetryDelaysMs.length}).`);
         return;
       }
     }
@@ -721,11 +721,11 @@ async function startPreview() {
     element("video-retry").hidden = false;
     element("video-browser").hidden = !CROSSDESK_APPS;
     element("stale").hidden = !imageAt;
-    text("video-state", "画面不可用");
+    text("video-state", "Изображение недоступно");
     element("video-state").dataset.state = "stale";
     if (!imageAt) {
-      text("empty-title", "暂时无法显示画面");
-      text("empty-description", "会话仍然保留。请尝试重新加载画面。");
+      text("empty-title", "Сейчас не могу показать экран");
+      text("empty-description", "Сеанс сохранён. Попробуйте обновить изображение.");
     }
   };
   const presented = (info: FrameInfo) => {
@@ -740,11 +740,11 @@ async function startPreview() {
     element("empty").hidden = true;
     element("stale").hidden = true;
     const size = `${info.width} × ${info.height}`;
-    const rate = info.fps > 0 ? `${info.fps.toFixed(1)} FPS` : "测量中";
+    const rate = info.fps > 0 ? `${info.fps.toFixed(1)} FPS` : "Измеряю";
     if (size !== frameSize) { frameSize = size; text("resolution", size); }
     if (rate !== frameRate) { frameRate = rate; text("fps", rate); }
     element<HTMLButtonElement>("focus-view").disabled = false;
-    text("video-state", usePreview ? "预览" : "实时");
+    text("video-state", usePreview ? "Просмотр" : "Видео");
     element("video-state").dataset.state = "live";
   };
   try {
@@ -753,7 +753,7 @@ async function startPreview() {
       element<HTMLButtonElement>("audio-play").disabled = true;
       input("audio-volume").disabled = true;
       element("error").hidden = true;
-      text("panel-status", "实时视频不可用，已切换为内嵌预览：最高每秒 1 帧，不含声音。需要流畅画面时可使用浏览器面板。");
+      text("panel-status", "Видео недоступно, включён просмотр: до 1 кадра в секунду, без звука. Для плавной картинки откройте в браузере.");
       element("panel-status").hidden = false;
       const preview = new PreviewPlayer(element<HTMLCanvasElement>("frame"), status.generation,
         (args) => invoke("preview", args), presented, failed);
@@ -781,7 +781,7 @@ element("video-retry").onclick = async () => {
 };
 element("video-browser").onclick = async () => {
   try {
-    const result = await app!.callServerTool({name: "crossdesk_open_browser", arguments: {view_id: context!.view_id}});
+    const result = await app!.callServerTool({name: "teleruka_open_browser", arguments: {view_id: context!.view_id}});
     if (result.isError) throw new Error("VIDEO_UNAVAILABLE");
     started = false;
     await closePreview();
@@ -789,7 +789,7 @@ element("video-browser").onclick = async () => {
     for (const name of ["connect", "pause", "disconnect"])
       element<HTMLButtonElement>(name).disabled = true;
     element("panel-status").hidden = false;
-    element("panel-status").textContent = "浏览器观看面板已打开。";
+    element("panel-status").textContent = "Панель просмотра открыта в браузере.";
   } catch (error) { showError(error); }
 };
 async function poll() {
@@ -813,7 +813,7 @@ async function poll() {
     const stale = !!imageAt && Date.now() - imageAt > 2000;
     element("stale").hidden = !stale;
     if (stale) {
-      if (!videoRetryCount && !videoFailed) text("video-state", "等待画面");
+      if (!videoRetryCount && !videoFailed) text("video-state", "Жду изображение");
       element("video-state").dataset.state = "stale";
       text("fps", "—");
       frameRate = "";
@@ -855,19 +855,19 @@ async function ready(next: Data) {
 async function start() {
   if (CROSSDESK_APPS) {
     const { App } = await import("@modelcontextprotocol/ext-apps");
-    app = new App({ name: "CrossDesk MCP", version: "0.1.0" }, {});
+    app = new App({ name: "Teleruka MCP", version: "0.1.0" }, {});
     const names: Record<string, string> = {
-      ready: "crossdesk_ui_ready",
-      devices: "crossdesk_ui_list_devices",
-      status: "crossdesk_ui_get_session",
-      connect: "crossdesk_ui_connect",
-      video_open: "crossdesk_video_open",
-      preview: "crossdesk_ui_preview",
-      control: "crossdesk_viewer_control",
-      unlock: "crossdesk_ui_unlock",
-      recovery: "crossdesk_ui_recovery",
-      input: "crossdesk_ui_input",
-      audio: "crossdesk_ui_audio",
+      ready: "teleruka_ui_ready",
+      devices: "teleruka_ui_list_devices",
+      status: "teleruka_ui_get_session",
+      connect: "teleruka_ui_connect",
+      video_open: "teleruka_video_open",
+      preview: "teleruka_ui_preview",
+      control: "teleruka_viewer_control",
+      unlock: "teleruka_ui_unlock",
+      recovery: "teleruka_ui_recovery",
+      input: "teleruka_ui_input",
+      audio: "teleruka_ui_audio",
     };
     let connected = false,
       initial: Data | undefined;

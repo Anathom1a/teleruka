@@ -31,10 +31,10 @@ async function setup(store: DeviceStore, view?: string) {
   if (view) {
     const url = await pairBrowser(store.directory, view);
     if (!url) throw new Failure("PANEL_NOT_FOUND");
-    if (await openURL(url)) process.stdout.write("浏览器配对入口已打开。\n");
+    if (await openURL(url)) process.stdout.write("Страница подключения открыта в браузере.\n");
     else
       process.stdout.write(
-        `请在本机浏览器打开下方一次性链接（60 秒有效，不要发送到聊天）：\n${url}\n`,
+        `Откройте в браузере на этом компьютере одноразовую ссылку (действует 60 секунд, не пересылайте её в чат):\n${url}\n`,
       );
     return;
   }
@@ -55,27 +55,27 @@ async function setup(store: DeviceStore, view?: string) {
   try {
     const config = await store.config();
     process.stdout.write(
-      "CrossDesk MCP · 本地设备配置\n密码只保存到系统凭据库，不写入设备配置。\n",
+      "Teleruka MCP · настройка компьютера\nПароль хранится только в диспетчере учётных данных Windows, не в файле настроек.\n",
     );
-    const name = await question("设备别名：");
+    const name = await question("Название компьютера: ");
     const previous = config.devices.find((d) => d.alias === name);
-    const device = previous?.device_id ?? (await question("9 位设备 ID："));
+    const device = previous?.device_id ?? (await question("Номер компьютера (9 цифр): "));
     const server =
       previous?.server ??
-      ((await question(`服务器 [${config.server}]：`)) || config.server);
+      ((await question(`Сервер [${config.server}]: `)) || config.server);
     const port =
       previous?.port ??
-      Number((await question(`端口 [${config.port}]：`)) || config.port);
+      Number((await question(`Порт [${config.port}]: `)) || config.port);
     const permission = await question(
-      "允许未来自动连接？[n / observe / control]：",
+      "Подключаться автоматически? [n / observe / control]: ",
     );
     const environment = await question(
-      "使用现有密码环境变量（留空使用系统凭据库）：",
+      "Переменная окружения с паролем (пусто — диспетчер учётных данных): ",
     );
     let password: string | undefined;
     if (!environment) {
       hidden = true;
-      process.stdout.write("访问密码（隐藏输入，可为空）：");
+      process.stdout.write("Пароль (ввод скрыт, можно пусто): ");
       try {
         password = await rl.question("");
       } finally {
@@ -107,14 +107,14 @@ async function setup(store: DeviceStore, view?: string) {
       } : {}),
     };
     let unlockSecret: string | undefined;
-    if ((await question("配置锁屏密码，供 Agent 后续自动解锁？[y/N]：")).toLowerCase() === "y") {
-      const variable = await question("锁屏密码环境变量名称（留空使用系统凭据库）：");
+    if ((await question("Сохранить пароль экрана блокировки для автоматической разблокировки? [y/N]: ")).toLowerCase() === "y") {
+      const variable = await question("Переменная окружения с паролем блокировки (пусто — диспетчер учётных данных): ");
       if (variable) {
         d.unlock_credential = "environment";
         d.unlock_environment_variable = variable;
       } else {
         hidden = true;
-        process.stdout.write("系统锁屏密码（隐藏输入）：");
+        process.stdout.write("Пароль экрана блокировки (ввод скрыт): ");
         try { unlockSecret = parse(unlockPassword, await rl.question("")); }
         finally { hidden = false; process.stdout.write("\n"); }
       }
@@ -123,7 +123,7 @@ async function setup(store: DeviceStore, view?: string) {
     password = undefined;
     unlockSecret = undefined;
     process.stdout.write(
-      "已保存。Agent 可调用 crossdesk_list_devices；自动连接仍需有效授权和凭据。\n",
+      "Сохранено. Агент увидит компьютер через teleruka_list_devices; для автоподключения нужны разрешение и пароль.\n",
     );
   } finally {
     hidden = false;
@@ -155,7 +155,7 @@ async function main() {
   }
   if (values.help || !positionals.length) {
     process.stdout.write(
-      "crossdesk-mcp serve --stdio [--panel auto|apps|browser|terminal|off] [--browser-launch auto|host|system] [--video-path browser|minirtc] [--video-decoder auto|software] [--config-dir directory]\nDefaults: --panel=auto --browser-launch=auto (Codex/DeepSeek Harness: host sidebar browser; other clients: local environment/system browser)\nExplicit host sidebar: --panel=browser --browser-launch=host\nSystem browser: --panel=browser --browser-launch=system\ncrossdesk-mcp view --view VIEW_ID [--config-dir directory] [--cell-aspect 0.5]\ncrossdesk-mcp setup [--config-dir directory]\ncrossdesk-mcp setup --open-panel --view VIEW_ID [--config-dir directory]\nDevelopment: --native-binary /absolute/path/to/crossdesk-cli\n",
+      "teleruka-mcp serve --stdio [--panel auto|apps|browser|terminal|off] [--browser-launch auto|host|system] [--video-path browser|minirtc] [--video-decoder auto|software] [--config-dir directory]\nDefaults: --panel=auto --browser-launch=auto (Codex/DeepSeek Harness: host sidebar browser; other clients: local environment/system browser)\nExplicit host sidebar: --panel=browser --browser-launch=host\nSystem browser: --panel=browser --browser-launch=system\nteleruka-mcp view --view VIEW_ID [--config-dir directory] [--cell-aspect 0.5]\nteleruka-mcp setup [--config-dir directory]\nteleruka-mcp setup --open-panel --view VIEW_ID [--config-dir directory]\nDevelopment: --native-binary /absolute/path/to/crossdesk-cli\n",
     );
     return;
   }
@@ -200,7 +200,7 @@ async function main() {
   const terminal = new TerminalPanel(sessions);
   const handle = serveStdio(() => createServer(sessions, browser, terminal), {
     transport: new StdioServerTransport(),
-    onerror: () => process.stderr.write("crossdesk-mcp: protocol error\n"),
+    onerror: () => process.stderr.write("teleruka-mcp: protocol error\n"),
   });
   let closing = false;
   const close = async () => {
@@ -221,7 +221,7 @@ async function main() {
       });
     });
   process.once("uncaughtException", () => {
-    process.stderr.write("crossdesk-mcp: INTERNAL_ERROR\n");
+    process.stderr.write("teleruka-mcp: INTERNAL_ERROR\n");
     void close().finally(() => {
       process.exitCode = 1;
     });
@@ -229,6 +229,6 @@ async function main() {
 }
 main().catch((error) => {
   const result = failure(error);
-  process.stderr.write(`crossdesk-mcp: ${result.code}${result.reason ? ` (${result.reason})` : ""}\n`);
+  process.stderr.write(`teleruka-mcp: ${result.code}${result.reason ? ` (${result.reason})` : ""}\n`);
   process.exitCode = 1;
 });

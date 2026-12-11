@@ -8,7 +8,7 @@ const route = "/api/crossdesk.sidebar";
 export function apply(ctx, config = {}) {
   const serverName = config.serverName ?? "crossdesk";
   if (!/^[a-zA-Z0-9_-]{1,24}$/.test(serverName)) throw new Error("Invalid CrossDesk MCP serverName");
-  const tools = new Set(["crossdesk_open", "crossdesk_connect", "crossdesk_open_browser", "crossdesk_unlock"]
+  const tools = new Set(["teleruka_open", "teleruka_connect", "teleruka_open_browser", "teleruka_unlock"]
     .map(tool => `mcp__${serverName}__${tool}`));
   const pending = new Map();
   const prune = () => {
