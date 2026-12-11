@@ -1,6 +1,6 @@
 {
   "name": "@chunkdash/crossdesk-mcp",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "private": true,
   "type": "module",
   "description": "Teleruka MCP: управление компьютерами через Teleruka для ИИ-агентов",
