@@ -264,7 +264,7 @@ export function createServer(
       display_index: z.int().min(0).max(63).default(0),
       requester_name: z.string().min(1).max(64).optional(),
     }),
-    "Ask the owner of a Teleruka computer for access without a password. The owner sees an approval window («Разрешить» / «Отклонить») and chooses permissions (screen, control, files, command line). Waits up to 75 seconds for the answer. requester_name is shown to the owner (default «ИИ-агент»). ACCESS_DENIED means the owner declined; ACCESS_TIMEOUT means nobody answered — tell the user, do not retry in a loop. If the owner ticked «Доверять» (result.trusted), later requests to this computer connect immediately without anyone present.",
+    "Ask the owner of a Teleruka computer for access without a password. The owner sees an approval window («Разрешить» / «Отклонить») and chooses permissions (screen, control, files, command line). Waits up to 75 seconds for the answer. requester_name is shown to the owner (default «ИИ-агент»). ACCESS_DENIED means the owner declined; ACCESS_TIMEOUT means nobody answered — tell the user, do not retry in a loop. If the owner ticked «Доверять» (result.trusted), later requests to this computer connect immediately without anyone present. Use mode \"control\" to click, type or run commands (teleruka_run_command); \"observe\" only watches.",
     async (p, ctx) => {
       const selected = sessions.choose(supported(ctx), !!host(ctx));
       const v = sessions.create(selected, p.device_id);
@@ -472,7 +472,7 @@ export function createServer(
     command: z.enum(["lock", "send_sas"]) }),
     "Lock the remote session or request Windows secure attention through its service. Requires control authorization. Reuse operation_id to query the same command. Check system status and a fresh screenshot after acceptance.",
     async (p, ctx) => output(await sessions.system(p, ctx.mcpReq.signal)));
-  add("teleruka_run_command", z.strictObject({ session_id: id, operation_id: id,
+  add("teleruka_run_command", z.strictObject({ session_id: id, operation_id: id.optional(),
     command: z.string().min(1).max(8192),
     shell: z.enum(["powershell", "cmd"]).optional(),
     admin: z.boolean().optional(),
@@ -482,7 +482,7 @@ export function createServer(
     "PowerShell by default; shell: \"cmd\" for cmd.exe. Runs as the signed-in user; admin: true runs elevated through the Teleruka service. " +
     "The remote user must have allowed \u00abКомандная строка\u00bb (and \u00abС правами администратора\u00bb for admin) when approving the connection: " +
     "COMMANDS_NOT_ALLOWED or ADMIN_NOT_ALLOWED means ask them to reconnect you with that box ticked. Commands are non-interactive (no stdin). " +
-    "Every command is written to a journal the remote user can read. Reuse operation_id to query the result of a long command.",
+    "Needs a session opened with mode \"control\". Every command is written to a journal the remote user can read. operation_id is optional; reuse it to query the result of a long command.",
     async (p, ctx) => output(await sessions.shell(p, ctx.mcpReq.signal)));
   add("teleruka_clipboard_set", z.strictObject({ session_id: id, operation_id: id,
     text: z.string().max(16384).refine((text) => Buffer.byteLength(text) <= 16384 && !text.includes("\0")) }),

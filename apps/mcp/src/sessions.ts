@@ -941,6 +941,7 @@ export class Sessions {
   async shell(p: Data, signal?: AbortSignal): Promise<Data> {
     const { session_id, ...args } = p;
     const s = this.session(session_id);
+    if (!args.operation_id) args.operation_id = token();
     const timeout = typeof args.timeout_ms === "number" ? args.timeout_ms : 30000;
     return s.native.request("shell", args, timeout + 10000, signal);
   }
