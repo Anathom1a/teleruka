@@ -2096,16 +2096,25 @@ export component MainWindow inherits Window {
                                 height: 44px;
                                 background: white;
                                 SurfaceSeparator { x: 0px; y: 0px; width: parent.width; height: 1px; outline-color: UiSurface.separator; }
+                                // A metro line and station, as on the site's map.
+                                Rectangle {
+                                    x: 10px; y: 0px; width: 5px; height: parent.height;
+                                    background: [#d42a2f, #1d66bf, #ee7e1c, #14833f, #8b3b90][Math.mod(index, 5)];
+                                }
+                                Rectangle {
+                                    x: 6px; y: 9px; width: 13px; height: 13px; border-radius: 6.5px;
+                                    border-width: 3px; border-color: WorkbenchStyle.ink; background: white;
+                                }
                                 Text {
-                                    x: 12px; y: 5px; height: 19px;
-                                    width: parent.width - (connection.incoming ? 24px : 56px);
+                                    x: 26px; y: 5px; height: 19px;
+                                    width: parent.width - (connection.incoming ? 38px : 70px);
                                     text: connection.display-name;
                                     color: WorkbenchStyle.text;
                                     font-size: 13px; font-weight: 600;
                                     overflow: elide; vertical-alignment: center;
                                 }
                                 Text {
-                                    x: 12px; y: 24px; height: 16px; width: parent.width - (connection.incoming ? 24px : 56px);
+                                    x: 26px; y: 24px; height: 16px; width: parent.width - (connection.incoming ? 38px : 70px);
                                     text: connection-card.source; font-size: 11px; color: WorkbenchStyle.muted-text;
                                     overflow: elide;
                                 }
