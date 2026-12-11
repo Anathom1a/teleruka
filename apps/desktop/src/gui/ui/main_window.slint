@@ -1035,6 +1035,9 @@ export component MainWindow inherits Window {
     in property <bool> lock-on-disconnect-available: false;
     in-out property <bool> lock-on-disconnect-enabled: false;
     in-out property <bool> trusted-devices-only: false;
+    // Teleruka: операторы, которым разрешено подключаться без вопроса.
+    in property <int> trusted-operators-count: 0;
+    callback forget-trusted-operators();
     in-out property <bool> trusted-devices-open: false;
     in property <[TrustedDeviceEntry]> trusted-devices;
     in property <[TrustedDeviceEntry]> trust-candidates;
@@ -3841,12 +3844,24 @@ export component MainWindow inherits Window {
                             SettingsToggleRow { label: UiStrings.lock-on-disconnect; checked <=> root.lock-on-disconnect-enabled; enabled: root.lock-on-disconnect-available; }
                             SettingsToggleRow { label: TrustStrings.only; checked <=> root.trusted-devices-only; }
                             SettingsRow {
-                                label: TrustStrings.title; divider: root.mac-permission-settings-visible || root.portable-service-settings-visible;
+                                label: TrustStrings.title; divider: true;
                                 SettingsButton {
                                     x: parent.width - self.width - 12px; y: 4px;
                                     width: max(104px, self.label-width); height: 28px;
                                     text: TrustStrings.manage;
                                     clicked => { root.trusted-devices-open = true; root.trust-action("open", "", ""); }
+                                }
+                            }
+                            SettingsRow {
+                                label: root.trusted-operators-count > 0
+                                    ? "Доверенные операторы: " + root.trusted-operators-count
+                                    : "Доверенных операторов нет";
+                                divider: root.mac-permission-settings-visible || root.portable-service-settings-visible;
+                                if root.trusted-operators-count > 0: SettingsButton {
+                                    x: parent.width - self.width - 12px; y: 4px;
+                                    width: max(104px, self.label-width); height: 28px;
+                                    text: "Забыть всех";
+                                    clicked => { root.forget-trusted-operators(); }
                                 }
                             }
                             if root.mac-permission-settings-visible: SettingsRow {

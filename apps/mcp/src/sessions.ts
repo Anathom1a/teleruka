@@ -460,7 +460,15 @@ export class Sessions {
   ): Promise<Data> {
     const config = await this.store.config();
     const d: Device = { alias: deviceId, device_id: deviceId, server: config.server, port: config.port };
-    return this.connect(d, "", mode, display, undefined, signal, mode === "control", { name });
+    const trust = await this.store.trustKey(d);
+    const result = await this.connect(d, "", mode, display, undefined, signal, mode === "control", { name, trust });
+    // Владелец отметил «Доверять»: следующий запрос пройдёт без его нажатия.
+    const issued = this.active.get(result.session_id)?.native.issuedTrustKey;
+    if (typeof issued === "string" && /^[0-9a-f]{64}$/.test(issued)) {
+      await this.store.saveTrustKey(d, issued);
+      result.trusted = true;
+    } else result.trusted = !!trust;
+    return result;
   }
   async connectUI(v: View, args: unknown, signal?: AbortSignal): Promise<Data> {
     const p = parse(uiConnect, args);
@@ -517,7 +525,7 @@ export class Sessions {
     view?: View,
     signal?: AbortSignal,
     initialControl = mode === "control",
-    access?: { name: string },
+    access?: { name: string; trust?: string },
   ): Promise<Data> {
     if (this.closing) throw new Failure("SESSION_CLOSED");
     const established = [...this.active.values()].filter((s) => !s.connecting && !s.closing).length;

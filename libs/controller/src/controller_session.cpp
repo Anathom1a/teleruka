@@ -40,7 +40,8 @@ void ControllerSession::SignalMessage(const char *message, size_t n, void *p) {
     auto j = json::parse(std::string(message, n), nullptr, false);
     if (j.is_discarded() || j.value("type", "") != "access_result") return;
     static_cast<ControllerSession *>(p)->Enqueue(
-        {7, 0, j.value("transmission_id", "") + "\n" + j.value("status", "") + "\n" + j.value("grant", "")});
+        {7, 0, j.value("transmission_id", "") + "\n" + j.value("status", "") + "\n" +
+                   j.value("grant", "") + "\n" + j.value("trust_key", "")});
   } catch (...) {
   }
 }
@@ -260,6 +261,7 @@ void ControllerSession::Tick() {
           json request = {{"type", "access_request"}, {"transmission_id", device_},
                           {"name", options_.access_name.empty() ? std::string("ИИ-агент")
                                                                 : options_.access_name}};
+          if (options_.trust_key.size() == 64) request["trust"] = options_.trust_key;
           const auto text = request.dump();
           if (MiniRtcSendSignalMessage(peer_, text.data(), text.size()) != 0) {
             Fail("access_request_failed");
@@ -282,7 +284,12 @@ void ControllerSession::Tick() {
       const auto b = a == std::string::npos ? a : e.data.find('\n', a + 1);
       if (b == std::string::npos || e.data.substr(0, a) != device_) continue;
       const auto status = e.data.substr(a + 1, b - a - 1);
-      const auto grant = e.data.substr(b + 1);
+      const auto c = e.data.find('\n', b + 1);
+      const auto grant = e.data.substr(b + 1, c == std::string::npos ? std::string::npos : c - b - 1);
+      if (c != std::string::npos && e.data.size() - c - 1 == 64) {
+        std::lock_guard lock(mutex_);
+        issued_trust_key_ = e.data.substr(c + 1);
+      }
       WriteControllerDiagnostic("Access result: " + status);
       if (status == "granted" && grant.size() == 6) {
         state_ = "connecting";
@@ -618,6 +625,7 @@ json ControllerSession::Status() const {
                   {"right", displays_[i].right}, {"bottom", displays_[i].bottom}});
   std::lock_guard lock(mutex_);
   return {{"state", state_},
+          {"trust_key", issued_trust_key_},
           {"client_id", client_id_},
           {"error", error_},
           {"generation", generation_},

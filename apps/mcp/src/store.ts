@@ -62,6 +62,25 @@ export class DeviceStore {
     if (process.platform !== "win32") await chmod(this.directory, 0o700);
     await mkdir(join(this.directory, "logs"), { recursive: true, mode: 0o700 });
   }
+  // Teleruka: ключи «Доверять оператору» по компьютеру (файл только для владельца).
+  private get trustFile() {
+    return join(this.directory, "trust.json");
+  }
+  async trustKey(d: Device): Promise<string | undefined> {
+    try {
+      const all = JSON.parse(await readFile(this.trustFile, "utf8")) as Record<string, string>;
+      const key = all[`${d.server}:${d.port}:${d.device_id}`];
+      return typeof key === "string" && /^[0-9a-f]{64}$/.test(key) ? key : undefined;
+    } catch {
+      return undefined;
+    }
+  }
+  async saveTrustKey(d: Device, key: string) {
+    let all: Record<string, string> = {};
+    try { all = JSON.parse(await readFile(this.trustFile, "utf8")) as Record<string, string>; } catch { /* нет файла */ }
+    all[`${d.server}:${d.port}:${d.device_id}`] = key;
+    await writeFile(this.trustFile, JSON.stringify(all), { mode: 0o600 });
+  }
   async config(): Promise<Config> {
     try {
       return parse(configSchema, JSON.parse(await readFile(this.file, "utf8")));

@@ -1,5 +1,6 @@
 #include "application/gui_application.h"
 #include "application/login_launch_policy.h"
+#include "trusted_operators.h"
 
 #include <SDL3/SDL.h>
 #include <display_stream_id.h>
@@ -2419,6 +2420,8 @@ void GuiApplication::ResetSettingsUi(bool gallery_window) {
   main->invoke_sync_swap_macos_ctrl_cmd(main->get_swap_macos_ctrl_cmd());
   main->set_lock_on_disconnect_enabled(config_center_->IsLockOnDisconnect());
   main->set_trusted_devices_only(config_center_->IsTrustedDevicesOnly());
+  main->set_trusted_operators_count(trusted_operators::Count(
+      trusted_operators::HostStore(path_manager_->GetConfigPath())));
 #if defined(_WIN32) || defined(__APPLE__) || (defined(__linux__) && !defined(__OHOS__))
   main->set_privacy_setting_available(true);
   main->set_lock_on_disconnect_available(true);
@@ -2795,6 +2798,11 @@ void GuiApplication::BindMainCallbacks(bool gallery_window) {
   });
   main->on_connect_requested(
       [this](slint::SharedString id) { ConnectFromUi(std::string(id)); });
+  main->on_forget_trusted_operators([this, main] {
+    const auto store = trusted_operators::HostStore(path_manager_->GetConfigPath());
+    trusted_operators::Clear(store);
+    main->set_trusted_operators_count(trusted_operators::Count(store));
+  });
   main->on_format_remote_id([](slint::SharedString value) {
     return UiText(FormatRemotePeerIdInput(std::string_view(value)));
   });
@@ -3200,6 +3208,9 @@ void GuiApplication::BindMainCallbacks(bool gallery_window) {
         {"type", "access_request"}, {"transmission_id", props->remote_id_}, {"name", name}};
     const auto avatar = AccountPictureBase64();
     if (!avatar.empty()) request["avatar"] = avatar;
+    if (const auto key = trusted_operators::OperatorKey(path_manager_->GetConfigPath(), props->remote_id_);
+        !key.empty())
+      request["trust"] = key;
     const std::string message = request.dump();
     std::lock_guard lock(access_mutex_);
     access_asked_id_ = props->remote_id_;
@@ -4881,9 +4892,18 @@ void GuiApplication::SyncMainWindow() {
           (w->get_access_allow_commands() ? kAccessCommands : 0) |
           (w->get_access_allow_commands() && w->get_access_allow_admin() ? kAccessAdmin : 0);
       AccessDecided(id, accept, permissions);
-      const std::string message = nlohmann::json{
+      nlohmann::json response = {
           {"type", "access_response"}, {"request_id", id}, {"accept", accept},
-          {"permissions", permissions}}.dump();
+          {"permissions", permissions}};
+      if (accept && w->get_access_trust()) {
+        // Ключ уходит оператору один раз; у нас остаётся только его SHA-256.
+        const auto key = trusted_operators::Add(
+            trusted_operators::HostStore(path_manager_->GetConfigPath()),
+            std::string(w->get_access_request_title()), permissions);
+        if (!key.empty()) response["trust_key"] = key;
+      }
+      w->set_access_trust(false);
+      const std::string message = response.dump();
       PeerSendSignalMessage(peer_, message.data(), message.size());
 #if _WIN32 && CROSSDESK_PORTABLE
       // Команды от имени администратора и окна UAC работают через службу:
@@ -5288,6 +5308,15 @@ void GuiApplication::SyncConnectionDialog() {
       (status == MiniRtcConnectionStatus::MiniRtcConnectionIncorrectPassword && auth.validating);
   const bool pending = !password_required &&
       (status == MiniRtcConnectionStatus::MiniRtcConnectionConnecting || status == MiniRtcConnectionStatus::MiniRtcConnectionGathering);
+  // Teleruka: этот компьютер нам доверяет — сразу просим доступ ключом, без пароля.
+  if (password_required && !auth.validating && access_status == 0) {
+    static std::string trust_checked;
+    if (trust_checked != props->remote_id_) {
+      trust_checked = props->remote_id_;
+      if (!trusted_operators::OperatorKey(path_manager_->GetConfigPath(), props->remote_id_).empty())
+        dialog->invoke_connection_request_access();
+    }
+  }
   std::string text;
   if (password_required) {
     text = auth.validating

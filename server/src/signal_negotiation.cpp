@@ -946,6 +946,10 @@ bool SignalNegotiation::access_request(websocketpp::connection_hdl hdl, const js
   json forward = {{"type", "access_request"}, {"request_id", request_id},
                   {"from", guest_id}, {"name", name}};
   if (!avatar.empty()) forward["avatar"] = avatar;
+  // Teleruka: ключ «Доверять оператору» (64 hex) — проверяет только хост.
+  if (std::string trust; GetStringField(j, "trust", trust) &&
+      trust.size() == 64 && trust.find_first_not_of("0123456789abcdef") == std::string::npos)
+    forward["trust"] = trust;
   send_msg_(host_hdl, forward);
   reply["status"] = "sent";
   send_msg_(hdl, reply);
@@ -970,6 +974,9 @@ bool SignalNegotiation::access_response(websocketpp::connection_hdl hdl, const j
                              std::chrono::steady_clock::now() + kAccessGrantTtl};
     reply["status"] = "granted";
     reply["grant"] = grant;
+    if (std::string key; GetStringField(j, "trust_key", key) &&
+        key.size() == 64 && key.find_first_not_of("0123456789abcdef") == std::string::npos)
+      reply["trust_key"] = key;
   } else {
     reply["status"] = "denied";
   }

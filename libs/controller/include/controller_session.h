@@ -66,6 +66,8 @@ struct SessionOptions {
   // Teleruka: вместо пароля попросить владельца нажать «Разрешить».
   bool request_access = false;
   std::string access_name;
+  // Ключ «Доверять оператору» от этого компьютера (64 hex) или пусто.
+  std::string trust_key;
 };
 // All public methods except the destructor run on one owner thread. Call Tick
 // regularly. Library callbacks only enqueue bounded events or copy one frame.
@@ -125,6 +127,8 @@ private:
   void Preview();
   static void Signal(MiniRtcSignalStatus, const char *, size_t, void *);
   static void SignalMessage(const char *, size_t, void *);
+  // Новый ключ доверия, выданный хостом при «Разрешить» с «Доверять».
+  std::string issued_trust_key_;
   static void Connection(MiniRtcConnectionStatus, const char *, size_t, void *);
   static void Data(const char *, size_t, const char *, size_t, const char *,
                    size_t, void *);

@@ -1,4 +1,5 @@
 #include "runtime/peer_event_handler.h"
+#include "trusted_operators.h"
 
 #include <remote_action.h>
 #include <nlohmann/json.hpp>
@@ -217,6 +218,20 @@ void PeerEventHandler::OnSignalMessage(const char* message, size_t size,
     const auto id = j.value("request_id", "");
     if (id.empty() || id.size() > 64) return;
     runtime->AccessRemember(id, j.value("from", "").substr(0, 32));
+    // Teleruka: доверенный оператор — сразу разрешаем с сохранёнными правами.
+    if (const auto trust = j.value("trust", ""); trusted_operators::ValidKey(trust)) {
+      const auto store = trusted_operators::HostStore(runtime->path_manager_->GetConfigPath());
+      if (const auto permissions = trusted_operators::Find(store, trust)) {
+        const int mask = *permissions & GuiRuntime::kAccessMaskBits;
+        runtime->AccessDecided(id, true, mask);
+        const std::string message = nlohmann::json{
+            {"type", "access_response"}, {"request_id", id}, {"accept", true},
+            {"permissions", mask}}.dump();
+        PeerSendSignalMessage(runtime->peer_, message.data(), message.size());
+        LOG_INFO("Trusted operator [{}] connected without a prompt", j.value("from", "").substr(0, 32));
+        return;
+      }
+    }
 #ifdef _WIN32
     if (runtime->unattended_host_) {
       // An open Teleruka window got it above and shows its own prompt.
@@ -248,6 +263,10 @@ void PeerEventHandler::OnSignalMessage(const char* message, size_t size,
       const auto grant = j.value("grant", "");
       if (grant.empty() || grant.size() > 6) return;
       runtime->access_grant_ = grant;
+      // Владелец отметил «Доверять»: дальше подключаемся без его нажатия.
+      if (const auto key = j.value("trust_key", ""); trusted_operators::ValidKey(key))
+        trusted_operators::SaveOperatorKey(runtime->path_manager_->GetConfigPath(),
+                                           runtime->access_asked_id_, key);
       runtime->access_status_ = 0;
     } else if (status == "denied") {
       runtime->access_status_ = 2;

@@ -145,13 +145,14 @@ export class NativeClient {
     this.child.once("close", () => { this.exited = true; this.fail(); });
     this.child.stdout!.once("end", () => this.fail());
   }
+  issuedTrustKey?: string;
   async connect(
     device: string,
     password: string,
     mode: string,
     display: number,
     signal?: AbortSignal,
-    access?: { name: string },
+    access?: { name: string; trust?: string },
   ): Promise<Data> {
     if (Buffer.byteLength(password) > 256 || /[\0\r\n]/.test(password))
       throw new Failure("INVALID_CREDENTIAL");
@@ -174,7 +175,9 @@ export class NativeClient {
     const secret = Buffer.from(password + "\n");
     password = "";
     (this.child.stdio[3] as Writable).end(secret, () => secret.fill(0));
-    const extra = access ? { request_access: true, ...(access.name ? { name: access.name } : {}) } : {};
+    const extra = access
+      ? { request_access: true, ...(access.name ? { name: access.name } : {}), ...(access.trust ? { trust: access.trust } : {}) }
+      : {};
     return this.request("connect", { device, mode, display, ...this.videoOptions, ...extra }, 7000, signal);
   }
   request(
@@ -257,7 +260,15 @@ export class NativeClient {
         if (!p) continue;
         this.pending.delete(reply.id);
         p.clean();
-        if (reply.ok) p.resolve(reply.result);
+        if (reply.ok) {
+          // Ключ доверия не должен попадать в ответы модели: забираем его здесь.
+          const r = reply.result as Data | undefined;
+          if (r && typeof r === "object" && "trust_key" in r) {
+            if (typeof r.trust_key === "string" && r.trust_key) this.issuedTrustKey = r.trust_key;
+            delete r.trust_key;
+          }
+          p.resolve(reply.result);
+        }
         else
           p.reject(
             new Failure(

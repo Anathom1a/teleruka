@@ -264,7 +264,7 @@ export function createServer(
       display_index: z.int().min(0).max(63).default(0),
       requester_name: z.string().min(1).max(64).optional(),
     }),
-    "Ask the owner of a Teleruka computer for access without a password. The owner sees an approval window («Разрешить» / «Отклонить») and chooses permissions (screen, control, files, command line). Waits up to 75 seconds for the answer. requester_name is shown to the owner (default «ИИ-агент»). ACCESS_DENIED means the owner declined; ACCESS_TIMEOUT means nobody answered — tell the user, do not retry in a loop.",
+    "Ask the owner of a Teleruka computer for access without a password. The owner sees an approval window («Разрешить» / «Отклонить») and chooses permissions (screen, control, files, command line). Waits up to 75 seconds for the answer. requester_name is shown to the owner (default «ИИ-агент»). ACCESS_DENIED means the owner declined; ACCESS_TIMEOUT means nobody answered — tell the user, do not retry in a loop. If the owner ticked «Доверять» (result.trusted), later requests to this computer connect immediately without anyone present.",
     async (p, ctx) => {
       const selected = sessions.choose(supported(ctx), !!host(ctx));
       const v = sessions.create(selected, p.device_id);
