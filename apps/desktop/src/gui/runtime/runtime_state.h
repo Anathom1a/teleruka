@@ -268,6 +268,7 @@ struct AccessApprovalState {
   std::string access_asked_id_;
   int access_status_ = 0;  // 0 none, 1 waiting, 2 denied, 3 unavailable, 4 limit
   std::string access_grant_;
+  std::chrono::steady_clock::time_point access_asked_at_;
   // Host side.
   std::string access_request_id_;
   std::string access_request_from_;

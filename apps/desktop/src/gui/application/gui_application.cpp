@@ -3060,6 +3060,7 @@ void GuiApplication::BindMainCallbacks(bool gallery_window) {
         {"name", name}}.dump();
     std::lock_guard lock(access_mutex_);
     access_asked_id_ = props->remote_id_;
+    access_asked_at_ = std::chrono::steady_clock::now();
     access_status_ = PeerSendSignalMessage(peer_, message.data(), message.size()) == 0 ? 1 : 3;
   });
   main->on_access_request_answer([this, main](bool accept) {
@@ -5051,6 +5052,10 @@ void GuiApplication::SyncConnectionDialog() {
     {
       std::lock_guard lock(access_mutex_);
       if (access_asked_id_ == props->remote_id_) {
+        // No answer at all (lost on a reconnect): let the user ask again.
+        if (access_status_ == 1 &&
+            std::chrono::steady_clock::now() - access_asked_at_ > std::chrono::seconds(40))
+          access_status_ = 3;
         grant.swap(access_grant_);
         access_status = access_status_;
       }
