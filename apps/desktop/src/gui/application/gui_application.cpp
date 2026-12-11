@@ -1654,6 +1654,7 @@ struct GuiApplication::SlintUi {
   std::string transfer_details_peer;
   std::chrono::steady_clock::time_point next_transfer_sync{};
   std::optional<slint::ComponentHandle<ui::ClipboardFileNotification>> clipboard_notification;
+  std::optional<slint::ComponentHandle<ui::AccessRequestWindow>> access_window;
   uint64_t clipboard_notification_id = 0;
   SDL_DisplayID clipboard_notification_display = 0;
   std::map<std::string, std::unique_ptr<FileBrowserWindow>> file_browsers;
@@ -3179,23 +3180,6 @@ void GuiApplication::BindMainCallbacks(bool gallery_window) {
     access_asked_id_ = props->remote_id_;
     access_asked_at_ = std::chrono::steady_clock::now();
     access_status_ = PeerSendSignalMessage(peer_, message.data(), message.size()) == 0 ? 1 : 3;
-  });
-  main->on_access_request_answer([this, main](bool accept) {
-    std::string id;
-    {
-      std::lock_guard lock(access_mutex_);
-      id.swap(access_request_id_);
-    }
-    main->set_access_request_open(false);
-    if (id.empty()) return;
-    const int permissions = (main->get_access_allow_input() ? kAccessInput : 0) |
-        (main->get_access_allow_files() ? kAccessFiles : 0) |
-        (main->get_access_allow_clipboard() ? kAccessClipboard : 0);
-    AccessDecided(id, accept, permissions);
-    const std::string message = nlohmann::json{
-        {"type", "access_response"}, {"request_id", id}, {"accept", accept},
-        {"permissions", permissions}}.dump();
-    PeerSendSignalMessage(peer_, message.data(), message.size());
   });
   main->on_open_permissions([this, main] {
 #ifdef __APPLE__
@@ -4854,8 +4838,30 @@ void GuiApplication::SyncMainWindow() {
         access_request_new_ = false;
       }
     }
-    auto& main = ui_->main;
+    if (seconds > 0 && !ui_->access_window) {
+      ui_->access_window.emplace(ui::AccessRequestWindow::create());
+      auto& aw = *ui_->access_window;
+    aw->on_access_request_answer([this](bool accept) {
+        auto& w = *ui_->access_window;
+      std::string id;
+      {
+        std::lock_guard lock(access_mutex_);
+        id.swap(access_request_id_);
+      }
+      w->hide();
+      if (id.empty()) return;
+      const int permissions = (w->get_access_allow_input() ? kAccessInput : 0) |
+          (w->get_access_allow_files() ? kAccessFiles : 0) |
+          (w->get_access_allow_clipboard() ? kAccessClipboard : 0);
+      AccessDecided(id, accept, permissions);
+      const std::string message = nlohmann::json{
+          {"type", "access_response"}, {"request_id", id}, {"accept", accept},
+          {"permissions", permissions}}.dump();
+      PeerSendSignalMessage(peer_, message.data(), message.size());
+    });
+    }
     if (seconds > 0) {
+      auto& main = *ui_->access_window;
       std::string pretty;
       for (size_t i = 0; i < from.size(); ++i) {
         if (i && (from.size() - i) % 3 == 0) pretty += ' ';
@@ -4877,10 +4883,31 @@ void GuiApplication::SyncMainWindow() {
         }
       }
       main->set_access_request_seconds(seconds);
-      main->set_access_request_open(true);
-      if (show) ShowMainWindow();
-    } else if (main->get_access_request_open()) {
-      main->set_access_request_open(false);
+      if (show) {
+        // Bottom-right of the primary screen, above every other window.
+        main->show();
+        SDL_Rect bounds{};
+        const SDL_DisplayID display = SDL_GetPrimaryDisplay();
+        if (SDL_GetDisplayUsableBounds(display, &bounds)) {
+#if defined(__APPLE__)
+          const float scale = 1;
+#else
+          const float scale = std::max(0.01f, SDL_GetDisplayContentScale(display));
+#endif
+          const float x = bounds.x / scale + std::max(0.0f, bounds.w / scale - 420 - 16);
+          const float y = bounds.y / scale + std::max(0.0f, bounds.h / scale - 340 - 16);
+          main->window().set_size(slint::LogicalSize({420, 340}));
+          main->window().set_position(slint::PhysicalPosition(
+              {static_cast<int32_t>(std::lround(x * scale)), static_cast<int32_t>(std::lround(y * scale))}));
+        }
+#ifdef _WIN32
+        FLASHWINFO flash{sizeof(flash), static_cast<HWND>(main->window().win32_hwnd()),
+                         FLASHW_ALL | FLASHW_TIMERNOFG, 3, 0};
+        FlashWindowEx(&flash);
+#endif
+      }
+    } else if (ui_->access_window && (*ui_->access_window)->window().is_visible()) {
+      (*ui_->access_window)->hide();
     }
   }
   SyncAnnouncements();

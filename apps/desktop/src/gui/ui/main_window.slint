@@ -491,35 +491,6 @@ component PasswordInput inherits FlatSurface {
     }
 }
 
-// A permission toggle in the access request, styled like the site's chips.
-component AccessChip inherits Rectangle {
-    in property <string> text;
-    in-out property <bool> checked: true;
-    in property <bool> locked: false;
-    width: chip-label.preferred-width + 40px;
-    height: 30px;
-    border-radius: 15px;
-    border-width: 2px;
-    border-color: root.checked ? WorkbenchStyle.ink : #c9ced4;
-    background: root.checked ? (root.locked ? #eef1f0 : white) : #f4f5f6;
-    Text {
-        x: 10px; width: 14px; height: parent.height;
-        text: root.checked ? "✓" : ""; font-size: 13px; font-weight: 800;
-        color: WorkbenchStyle.ink; vertical-alignment: center;
-    }
-    chip-label := Text {
-        x: 26px; height: parent.height;
-        text: root.text; font-size: 12px; font-weight: 600;
-        color: root.checked ? WorkbenchStyle.text : WorkbenchStyle.muted-text;
-        vertical-alignment: center;
-    }
-    TouchArea {
-        enabled: !root.locked;
-        mouse-cursor: root.locked ? default : pointer;
-        clicked => { root.checked = !root.checked; }
-    }
-}
-
 export component MainWindow inherits Window {
     default-font-family: "Golos Text";
     title: root.window-title;
@@ -977,18 +948,6 @@ export component MainWindow inherits Window {
     in property <bool> connection-password-required: false;
     in property <bool> connection-access-waiting: false;
     callback connection-request-access();
-    // Teleruka: an incoming request to connect without the password.
-    in property <bool> access-request-open: false;
-    in property <string> access-request-title;
-    in property <string> access-request-detail;
-    in property <int> access-request-seconds;
-    in property <string> access-request-initial: "?";
-    in property <image> access-request-picture;
-    in property <bool> access-request-has-picture: false;
-    in-out property <bool> access-allow-input: true;
-    in-out property <bool> access-allow-files: true;
-    in-out property <bool> access-allow-clipboard: true;
-    callback access-request-answer(bool);
     in property <bool> connection-validating: false;
     in-out property <string> connection-password: "";
     in-out property <bool> connection-remember-password: false;
@@ -3385,85 +3344,6 @@ export component MainWindow inherits Window {
                     primary: true; text: UiStrings.ok;
                     clicked => { root.connection-acknowledge(); }
                 }
-            }
-        }
-    }
-
-    // Teleruka: someone asks to connect without the password.
-    if root.access-request-open: Rectangle {
-        background: #1b1f2460;
-        z: 60;
-        TouchArea { }
-        Rectangle {
-            x: (parent.width - self.width) / 2; y: max(8px, (parent.height - self.height) / 2);
-            width: min(parent.width - 24px, 420px); height: 340px;
-            background: white; border-radius: UiRadius.surface;
-            border-width: 2px; border-color: WorkbenchStyle.ink; clip: true;
-            Rectangle {
-                x: 0px; y: 0px; width: parent.width; height: 42px; background: WorkbenchStyle.ink;
-                Rectangle { x: 18px; y: 15px; width: 12px; height: 12px; border-radius: 6px; border-width: 3px; border-color: white; background: WorkbenchStyle.ink; }
-                Text { x: 38px; width: parent.width - 56px; height: parent.height; text: "Teleruka · запрос на подключение"; color: white; font-size: 13px; font-weight: 700; vertical-alignment: center; }
-            }
-            // Picture: the requester's Windows account photo, or the initial.
-            Rectangle {
-                x: 18px; y: 58px; width: 56px; height: 56px; border-radius: 28px; clip: true;
-                background: #1d66bf;
-                Text {
-                    visible: !root.access-request-has-picture;
-                    text: root.access-request-initial; color: white; font-size: 24px; font-weight: 800;
-                    horizontal-alignment: center; vertical-alignment: center;
-                }
-                if root.access-request-has-picture: Image {
-                    width: parent.width; height: parent.height;
-                    source: root.access-request-picture; image-fit: cover;
-                }
-            }
-            Text {
-                x: 88px; y: 58px; width: parent.width - 106px; height: 36px;
-                text: root.access-request-title; font-size: 17px; font-weight: 800;
-                color: WorkbenchStyle.text; overflow: elide; wrap: word-wrap; vertical-alignment: center;
-            }
-            Text {
-                x: 88px; y: 94px; width: parent.width - 106px; height: 20px;
-                text: root.access-request-detail + " · хочет подключиться"; font-size: 12px;
-                color: WorkbenchStyle.muted-text; overflow: elide; vertical-alignment: center;
-            }
-            Text {
-                x: 18px; y: 130px; width: parent.width - 36px; height: 18px;
-                text: "РАЗРЕШИТЬ"; font-size: 11px; font-weight: 800; letter-spacing: 0.8px;
-                color: WorkbenchStyle.muted-text;
-            }
-            HorizontalLayout {
-                x: 18px; y: 152px; width: parent.width - 36px; height: 30px; spacing: 6px;
-                alignment: start;
-                AccessChip { text: "Экран"; checked: true; locked: true; }
-                AccessChip { text: "Мышь и клавиатура"; checked <=> root.access-allow-input; }
-            }
-            HorizontalLayout {
-                x: 18px; y: 188px; width: parent.width - 36px; height: 30px; spacing: 6px;
-                alignment: start;
-                AccessChip { text: "Файлы"; checked <=> root.access-allow-files; }
-                AccessChip { text: "Буфер обмена"; checked <=> root.access-allow-clipboard; }
-            }
-            Text {
-                x: 18px; y: 226px; width: parent.width - 36px; height: 18px;
-                text: "Разрешайте, только если ждёте этого человека.";
-                font-size: 12px; color: #be3d42; overflow: elide;
-            }
-            WorkbenchButton {
-                x: 18px; y: 254px; width: (parent.width - 48px) / 2; height: 42px;
-                text: "Отклонить";
-                clicked => { root.access-request-answer(false); }
-            }
-            WorkbenchButton {
-                x: parent.width / 2 + 6px; y: 254px; width: (parent.width - 48px) / 2; height: 42px;
-                primary: true; text: "Разрешить";
-                clicked => { root.access-request-answer(true); }
-            }
-            Text {
-                x: 18px; y: 306px; width: parent.width - 36px; height: 20px;
-                text: "Автоматически отклоню через " + root.access-request-seconds + " с";
-                font-size: 12px; color: WorkbenchStyle.muted-text;
             }
         }
     }
