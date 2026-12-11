@@ -4,7 +4,9 @@ on:
   push:
     branches: [main]
     tags: ["v*"]
-    paths-ignore: ["server/**", ".github/workflows/teleruka-server.yml", "apps/mcp/**", ".github/workflows/teleruka-mcp.yml"]
+    paths-ignore: ["server/**", ".github/workflows/teleruka-server.yml", "apps/mcp/**", ".github/workflows/teleruka-mcp.yml",
+                   ".github/workflows/teleruka-macos.yml", "apps/desktop/scripts/macos/**", "apps/desktop/src/platform/macos/**",
+                   "apps/desktop/resources/macos/**"]
   workflow_dispatch:
 
 permissions:

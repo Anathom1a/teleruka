@@ -1,0 +1,124 @@
+name: Teleruka macOS
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+    paths-ignore: ["server/**", ".github/workflows/teleruka-server.yml", "apps/mcp/**", ".github/workflows/teleruka-mcp.yml",
+                   ".github/workflows/teleruka-windows.yml", "apps/desktop/src/platform/windows/**", "apps/desktop/scripts/windows/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  XMAKE_MIN_VERSION: "3.1.1"
+  # Тот же ключ проверки обновлений, что и в Windows-сборке.
+  CROSSDESK_UPDATE_PUBLIC_KEY: "cbf5f21f4f9ccf0dc257dbedad0b8bcfef6c28972d9510bdda05c62f5a0ed4df"
+
+jobs:
+  build-macos:
+    name: macOS ${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 150
+    env:
+      MACOSX_DEPLOYMENT_TARGET: "14.0"
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: arm64
+            binary_arch: arm64
+            runner: macos-26
+            cache-key: arm-macos26-min14
+            package_script: ./apps/desktop/scripts/macos/pkg_arm64.sh
+          - arch: x64
+            binary_arch: x86_64
+            runner: macos-26-intel
+            cache-key: intel-macos26-min14
+            package_script: ./apps/desktop/scripts/macos/pkg_x64.sh
+    steps:
+      - name: Select Xcode
+        shell: bash
+        run: |
+          if [[ -d /Applications/Xcode_26.6.app ]]; then
+            sudo xcode-select -s /Applications/Xcode_26.6.app/Contents/Developer
+          fi
+          xcodebuild -version
+          xcrun --sdk macosx --show-sdk-version
+
+      - name: Cache xmake dependencies
+        uses: actions/cache@v5
+        with:
+          path: ~/.xmake/packages
+          key: "${{ runner.os }}-xmake-deps-${{ matrix.cache-key }}-${{ github.run_id }}"
+          restore-keys: |
+            ${{ runner.os }}-xmake-deps-${{ matrix.cache-key }}-
+
+      - name: Checkout code
+        uses: actions/checkout@v5
+        with:
+          submodules: recursive
+
+      - name: Resolve version
+        shell: bash
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            BASE="${GITHUB_REF_NAME#v}"
+          else
+            BASE="$(python3 scripts/version.py show desktop --field version)"
+            BASE="${BASE#v}"
+          fi
+          echo "VERSION_NUM=v${BASE}-$(TZ=Europe/Moscow date +%Y%m%d)" >> "$GITHUB_ENV"
+
+      - name: Ensure minimum Xmake version
+        uses: ./.github/actions/ensure-xmake
+        with:
+          minimum-version: ${{ env.XMAKE_MIN_VERSION }}
+
+      - name: Update xmake repositories
+        run: xmake repo -u
+
+      - name: Build
+        run: |
+          xmake f --target_minver=${MACOSX_DEPLOYMENT_TARGET} --CROSSDESK_VERSION=${VERSION_NUM} --USE_CUDA=false -vyD
+          xmake b -vy crossdesk
+
+      # Значок Teleruka из PNG (в репозитории .icns ещё от исходного проекта).
+      - name: Teleruka icon
+        shell: bash
+        run: |
+          set -euo pipefail
+          src=apps/desktop/resources/linux/crossdesk_512x512.png
+          set_dir="$RUNNER_TEMP/Teleruka.iconset"
+          mkdir -p "$set_dir"
+          for s in 16 32 128 256 512; do
+            sips -z $s $s "$src" --out "$set_dir/icon_${s}x${s}.png" >/dev/null
+            d=$((s * 2)); [[ $d -le 512 ]] && sips -z $d $d "$src" --out "$set_dir/icon_${s}x${s}@2x.png" >/dev/null
+          done
+          cp "$src" "$set_dir/icon_512x512@2x.png"
+          iconutil -c icns -o apps/desktop/resources/macos/crossdesk.icns "$set_dir"
+
+      - name: Package
+        timeout-minutes: 15
+        run: |
+          chmod +x ${{ matrix.package_script }} apps/desktop/scripts/macos/*.sh
+          ${{ matrix.package_script }} ${VERSION_NUM}
+          ls -la *.pkg
+
+      - name: Verify packaged app
+        shell: bash
+        run: |
+          PACKAGE_FILE="$(ls teleruka-macos-${{ matrix.arch }}-*.pkg | head -1)"
+          VERIFY_DIR="$(mktemp -d "${RUNNER_TEMP}/teleruka-pkg.XXXXXX")"
+          pkgutil --expand-full "${PACKAGE_FILE}" "${VERIFY_DIR}/expanded"
+          APP_PATH="$(find "${VERIFY_DIR}/expanded" -type d -name 'Teleruka.app' -print -quit)"
+          [[ -n "${APP_PATH}" ]] || { echo "Teleruka.app is missing" >&2; exit 1; }
+          ./apps/desktop/scripts/macos/verify_app.sh "${APP_PATH}" "${{ matrix.binary_arch }}"
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v6
+        with:
+          name: teleruka-macos-${{ matrix.arch }}-${{ env.VERSION_NUM }}
+          path: teleruka-macos-${{ matrix.arch }}-*.pkg
+          if-no-files-found: error

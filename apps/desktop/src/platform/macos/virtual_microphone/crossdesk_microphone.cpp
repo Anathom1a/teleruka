@@ -23,7 +23,7 @@ constexpr UInt32 kClockPeriod = 512;
 constexpr size_t kRingSize = 32768;
 const CFStringRef kDeviceUID = CFSTR("cn.crossdesk.microphone.device");
 const CFStringRef kBundleID = CFSTR("cn.crossdesk.microphone.driver");
-const CFStringRef kName = CFSTR("CrossDesk Microphone");
+const CFStringRef kName = CFSTR("Teleruka Microphone");
 AudioServerPlugInHostRef host;
 std::atomic<ULONG> references{0};
 std::atomic<UInt32> running{0};

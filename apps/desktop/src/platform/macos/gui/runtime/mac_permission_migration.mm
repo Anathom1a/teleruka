@@ -29,7 +29,7 @@ bool IsDeveloperIdProcess() {
   SecCodeRef code = nullptr;
   SecRequirementRef requirement = nullptr;
   const auto compiled = SecRequirementCreateWithString(
-      CFSTR("anchor apple generic and identifier \"cn.crossdesk.app\" and "
+      CFSTR("anchor apple generic and identifier \"ru.teleruka.app\" and "
             "certificate 1[field.1.2.840.113635.100.6.2.6] exists and "
             "certificate leaf[field.1.2.840.113635.100.6.1.13] exists"),
       kSecCSDefaultFlags, &requirement);
@@ -42,7 +42,7 @@ bool IsDeveloperIdProcess() {
 }
 
 bool KnownBundleId(const std::string& value) {
-  return value == "cn.crossdesk.app" || value == "cn.crossdesk.CrossDesk" ||
+  return value == "ru.teleruka.app" || value == "cn.crossdesk.app" || value == "cn.crossdesk.CrossDesk" ||
          value == "com.crossdesk.app" || value == "com.crossdesk.CrossDesk" ||
          value == "com.kunkundi.crossdesk" || value == "com.kunkundi.CrossDesk";
 }

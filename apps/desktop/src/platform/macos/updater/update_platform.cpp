@@ -31,7 +31,7 @@ fs::path ExecutablePath() {
   return fs::canonical(buffer.data());
 }
 bool SupportedInstallation(const fs::path& application) {
-  return application == fs::path("/Applications/CrossDesk.app/Contents/MacOS/CrossDesk") &&
+  return application == fs::path("/Applications/Teleruka.app/Contents/MacOS/Teleruka") &&
          fs::is_regular_file(HelperPath(application));
 }
 int RunElevated(const fs::path& executable, const fs::path& job) {
@@ -70,6 +70,6 @@ void InstallPackage(const fs::path& package, const fs::path&) {
 }
 std::vector<std::string> RestartArguments() { return {}; }
 void Restart(const fs::path&, const std::vector<std::string>&) {
-  Launch("/usr/bin/open", {"/Applications/CrossDesk.app"});
+  Launch("/usr/bin/open", {"/Applications/Teleruka.app"});
 }
 }  // namespace crossdesk::updater
