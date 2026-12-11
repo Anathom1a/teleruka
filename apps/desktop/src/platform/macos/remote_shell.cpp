@@ -1,7 +1,7 @@
 // Teleruka: команды на этом Mac по запросу оператора (как «Командная строка» в Windows).
 // Выполняются в zsh от имени текущего пользователя; права администратора без
 // пароля на macOS получить нельзя, поэтому admin отклоняется.
-#include "platform/windows/remote_shell.h"
+#include "../windows/remote_shell.h"
 
 #include <fcntl.h>
 #include <poll.h>
