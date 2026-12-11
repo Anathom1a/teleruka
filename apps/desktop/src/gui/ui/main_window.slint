@@ -1873,8 +1873,9 @@ export component MainWindow inherits Window {
                     outline-focused: true;
                     animate outline-color { duration: 120ms; }
                     if root.remote-id-input == "": Text {
-                        x: root.lan-mode ? 12px : 20px; width: parent.width - 2 * self.x; height: parent.height;
-                        text: root.lan-mode ? "home.example.net:52888" : GalleryStrings.texts[86];
+                        x: root.lan-mode ? 12px : 20px; width: parent.width - 2 * self.x - (root.lan-mode ? 0px : 92px); height: parent.height;
+                        overflow: elide;
+                        text: root.lan-mode ? "home.example.net:52888" : "Номер из 9 цифр";
                         font-size: root.lan-mode ? 13px : 16px; font-weight: root.lan-mode ? 400 : 600;
                         color: ControlStyle.input-placeholder; vertical-alignment: center;
                     }
@@ -1922,6 +1923,10 @@ export component MainWindow inherits Window {
                         }
                         accessible-role: button;
                         accessible-label: "Вставить номер из буфера обмена";
+                        accessible-action-default => {
+                            let id = root.paste-remote-id();
+                            if (id != "") { root.remote-id-input = id; root.connection-input-error = ""; }
+                        }
                     }
                 }
                 Text {
