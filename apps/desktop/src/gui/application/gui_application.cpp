@@ -2916,6 +2916,50 @@ void GuiApplication::BindMainCallbacks(bool gallery_window) {
       });
     }).detach();
   });
+  main->on_account_cancel_site([this] {
+    ++*account_site_generation_;
+    ui_->main->set_account_site_code("");
+    ui_->main->set_account_busy(false);
+  });
+  main->on_account_login_site([this] {
+    const int generation = ++*account_site_generation_;
+    ui_->main->set_account_busy(true);
+    ui_->main->set_account_error("");
+    const auto dir = path_manager_->GetConfigPath();
+    std::thread([this, dir, generation, gen = account_site_generation_,
+                 id = std::string(client_id_), host = GetHostName()] {
+      auto code = account::StartDeviceLogin(id, host);
+      if (!code.ok) {
+        slint::invoke_from_event_loop([this, error = code.error] {
+          ui_->main->set_account_busy(false);
+          ui_->main->set_account_error(slint::SharedString(error));
+        });
+        return;
+      }
+      slint::invoke_from_event_loop([this, url = code.verification_url, user_code = code.user_code] {
+        ui_->main->set_account_site_code(slint::SharedString(user_code));
+        OpenUrl(url);
+      });
+      const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(code.expires_in);
+      std::string status = "pending";
+      account::Result r;
+      while (status == "pending" && std::chrono::steady_clock::now() < deadline) {
+        std::this_thread::sleep_for(std::chrono::seconds(code.interval));
+        if (*gen != generation) return;
+        r = account::PollDeviceLogin(code.device_code, &status);
+      }
+      if (*gen != generation) return;
+      if (r.ok && !account::SaveToken(dir, r.token)) LOG_WARN("Could not save the account token");
+      const std::string error = r.ok ? ""
+          : status == "denied" ? "Вход отклонён на сайте."
+          : "Время на подтверждение истекло. Нажмите «Войти через сайт» ещё раз.";
+      slint::invoke_from_event_loop([this, r = std::move(r), error] {
+        ui_->main->set_account_site_code("");
+        ApplyAccount(*ui_->main, r, false);
+        if (!error.empty()) ui_->main->set_account_error(slint::SharedString(error));
+      });
+    }).detach();
+  });
   main->on_account_logout([this] {
     const auto dir = path_manager_->GetConfigPath();
     const auto token = account::LoadToken(dir);

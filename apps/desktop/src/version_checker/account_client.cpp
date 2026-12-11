@@ -103,6 +103,51 @@ Result Me(const std::string& token) {
   return r;
 }
 
+DeviceCode StartDeviceLogin(const std::string& device_id, const std::string& device_name) {
+  auto cli = MakeClient();
+  const json body = {{"deviceId", device_id}, {"deviceName", device_name}};
+  auto res = cli.Post("/api/app/device", body.dump(), "application/json");
+  DeviceCode d;
+  if (!res || res->status != 200) {
+    d.error = Fail(res).error;
+    return d;
+  }
+  try {
+    const auto j = json::parse(res->body);
+    d.device_code = j.value("deviceCode", "");
+    d.user_code = j.value("userCode", "");
+    d.verification_url = j.value("verificationUrl", "");
+    d.interval = std::max(1, j.value("interval", 2));
+    d.expires_in = j.value("expiresIn", 600);
+    d.ok = !d.device_code.empty() && d.verification_url.rfind("https://", 0) == 0;
+  } catch (const std::exception&) {
+  }
+  if (!d.ok) d.error = "Сервер прислал непонятный ответ. Попробуйте позже.";
+  return d;
+}
+
+Result PollDeviceLogin(const std::string& device_code, std::string* status) {
+  auto cli = MakeClient();
+  const json body = {{"deviceCode", device_code}};
+  auto res = cli.Post("/api/app/device/token", body.dump(), "application/json");
+  *status = "pending";  // Network hiccups keep waiting.
+  if (!res || res->status != 200) return Fail(res);
+  Result r;
+  r.status = 200;
+  try {
+    const auto j = json::parse(res->body);
+    *status = j.value("status", "expired");
+    if (*status == "ok") {
+      r.token = j.value("token", "");
+      r.profile = ParseProfile(j);
+      r.ok = !r.token.empty();
+    }
+  } catch (const std::exception&) {
+    *status = "expired";
+  }
+  return r;
+}
+
 void Logout(const std::string& token) {
   auto cli = MakeClient();
   cli.Post("/api/app/logout", {{"Authorization", "Bearer " + token}}, "", "application/json");

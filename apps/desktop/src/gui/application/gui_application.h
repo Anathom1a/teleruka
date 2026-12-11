@@ -70,6 +70,9 @@ private:
   void Tick();
   void UpdateTickInterval();
   bool account_checked_ = false;
+  // Sign-in through the site: a new attempt or Cancel stops the old poller.
+  std::shared_ptr<std::atomic<int>> account_site_generation_ =
+      std::make_shared<std::atomic<int>>(0);
 #ifdef _WIN32
   bool stop_service_on_tray_exit_ = false;
   void TickLocalHost();

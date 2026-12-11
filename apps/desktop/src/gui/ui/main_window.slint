@@ -890,6 +890,7 @@ export component MainWindow inherits Window {
     in property <string> account-name;
     in property <string> account-email;
     in property <string> account-plan;
+    in property <string> account-site-code;
     in-out property <string> account-email-input;
     in-out property <string> account-password-input;
     callback account-login(string, string);
@@ -897,6 +898,8 @@ export component MainWindow inherits Window {
     callback account-open-cabinet;
     callback account-open-register;
     callback account-refresh;
+    callback account-login-site;
+    callback account-cancel-site;
     in property <string> announcement-selected-id;
     in property <string> announcement-selected-revision;
     in property <string> announcement-selected-title;
@@ -2767,16 +2770,19 @@ export component MainWindow inherits Window {
             x: (parent.width - self.width) / 2;
             y: (parent.height - self.height) / 2;
             width: min(420px, parent.width - 32px);
-            height: min(330px, parent.height - 24px);
+            height: min(400px, parent.height - 24px);
             signed-in: root.account-signed-in;
             busy: root.account-busy;
             error: root.account-error;
             name: root.account-name;
             email: root.account-email;
             plan-summary: root.account-plan;
+            site-code: root.account-site-code;
             email-input <=> root.account-email-input;
             password-input <=> root.account-password-input;
             login(e, p) => { root.account-login(e, p); }
+            login-site => { root.account-login-site(); }
+            cancel-site => { root.account-cancel-site(); }
             logout => { root.account-logout(); }
             open-cabinet => { root.account-open-cabinet(); }
             open-register => { root.account-open-register(); }

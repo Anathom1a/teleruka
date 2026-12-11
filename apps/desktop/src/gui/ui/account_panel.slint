@@ -12,9 +12,13 @@ export component AccountPanel inherits SettingsDialog {
     in property <string> name;
     in property <string> email;
     in property <string> plan-summary;
+    // Sign-in through the site: the code shown while the browser waits for approval.
+    in property <string> site-code;
     in-out property <string> email-input;
     in-out property <string> password-input;
     callback login(string, string);
+    callback login-site;
+    callback cancel-site;
     callback logout;
     callback open-cabinet;
     callback open-register;
@@ -30,10 +34,10 @@ export component AccountPanel inherits SettingsDialog {
             height: 92px;
             border-radius: UiRadius.control;
             background: white;
-            border-width: 1px; border-color: UiSurface.edge;
+            border-width: 2px; border-color: WorkbenchStyle.ink;
             VerticalLayout {
                 padding: 14px; spacing: 4px;
-                Text { text: root.name != "" ? root.name : root.email; font-size: 15px; font-weight: 600; color: WorkbenchStyle.text; }
+                Text { text: root.name != "" ? root.name : root.email; font-size: 15px; font-weight: 700; color: WorkbenchStyle.text; }
                 Text { text: root.email; font-size: 12px; color: WorkbenchStyle.muted; }
                 Text { text: "Тариф: " + root.plan-summary; font-size: 13px; color: WorkbenchStyle.accent; font-weight: 600; }
             }
@@ -43,16 +47,40 @@ export component AccountPanel inherits SettingsDialog {
             wrap: word-wrap; font-size: 12px; color: WorkbenchStyle.muted;
         }
 
-        if !root.signed-in: Text {
+        // Waiting for approval in the browser.
+        if !root.signed-in && root.site-code != "": Text {
+            text: "Подтвердите вход в открывшемся браузере.";
+            wrap: word-wrap; font-size: 13px; color: WorkbenchStyle.text;
+        }
+        if !root.signed-in && root.site-code != "": Text {
+            text: root.site-code;
+            font-size: 26px; font-weight: 800; letter-spacing: 2px; color: WorkbenchStyle.text;
+        }
+        if !root.signed-in && root.site-code != "": Text {
+            text: "Проверьте, что на сайте показан тот же код. Если браузер не открылся, войдите на teleruka.ru и снова нажмите «Войти через сайт».";
+            wrap: word-wrap; font-size: 12px; color: WorkbenchStyle.muted;
+        }
+
+        if !root.signed-in && root.site-code == "": Text {
             text: "Войдите, чтобы работал ваш тариф и компьютер появился в личном кабинете.";
             wrap: word-wrap; font-size: 12px; color: WorkbenchStyle.muted;
         }
-        if !root.signed-in: RoundedLineEdit {
+        if !root.signed-in && root.site-code == "": SettingsButton {
+            width: 220px; height: 36px; primary: true;
+            text: "Войти через сайт";
+            enabled: !root.busy;
+            clicked => { root.login-site(); }
+        }
+        if !root.signed-in && root.site-code == "": Text {
+            text: "или по почте и паролю:";
+            font-size: 12px; color: WorkbenchStyle.muted;
+        }
+        if !root.signed-in && root.site-code == "": RoundedLineEdit {
             placeholder-text: "Почта";
             text <=> root.email-input;
             enabled: !root.busy;
         }
-        if !root.signed-in: RoundedLineEdit {
+        if !root.signed-in && root.site-code == "": RoundedLineEdit {
             placeholder-text: "Пароль";
             input-type: InputType.password;
             text <=> root.password-input;
@@ -65,12 +93,16 @@ export component AccountPanel inherits SettingsDialog {
         Rectangle { vertical-stretch: 1; }
         HorizontalLayout {
             spacing: 8px; alignment: end;
-            if !root.signed-in: SettingsButton {
+            if !root.signed-in && root.site-code != "": SettingsButton {
+                width: self.label-width; text: "Отмена"; quiet: true;
+                clicked => { root.cancel-site(); }
+            }
+            if !root.signed-in && root.site-code == "": SettingsButton {
                 width: self.label-width; text: "Регистрация"; quiet: true;
                 clicked => { root.open-register(); }
             }
-            if !root.signed-in: SettingsButton {
-                width: max(88px, self.label-width); primary: true;
+            if !root.signed-in && root.site-code == "": SettingsButton {
+                width: max(88px, self.label-width);
                 text: root.busy ? "Вход…" : "Войти";
                 enabled: !root.busy && root.email-input != "" && root.password-input != "";
                 clicked => { root.login(root.email-input, root.password-input); }

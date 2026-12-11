@@ -36,6 +36,21 @@ struct Result {
 Result Login(const std::string& email, const std::string& password,
              const std::string& device_id, const std::string& device_name);
 Result Me(const std::string& token);
+
+// Sign-in through the site (device code): the app opens verification_url in
+// the browser and polls until the user approves it there.
+struct DeviceCode {
+  bool ok = false;
+  std::string device_code;
+  std::string user_code;
+  std::string verification_url;
+  int interval = 2;
+  int expires_in = 600;
+  std::string error;
+};
+DeviceCode StartDeviceLogin(const std::string& device_id, const std::string& device_name);
+// ok=true with a token once approved; status "pending", "denied" or "expired" otherwise.
+Result PollDeviceLogin(const std::string& device_code, std::string* status);
 void Logout(const std::string& token);
 
 // The token is kept encrypted for the current Windows user (DPAPI).
