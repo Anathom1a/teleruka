@@ -7,8 +7,8 @@ executable="${2%/}/Teleruka.app/Contents/MacOS/Teleruka"
 while read -r account uid; do
     [[ "$uid" =~ ^[0-9]+$ && "$uid" -ge 500 && "$account" != nobody ]] || continue
     /usr/bin/sudo -n -H -u "#$uid" -- /bin/sh -c '
-        if [ -f "$HOME/.cache/CrossDesk/config.ini" ] ||
-           [ -f "$HOME/Library/LaunchAgents/CrossDesk.plist" ]; then
+        if [ -f "$HOME/.cache/Teleruka/config.ini" ] ||
+           [ -f "$HOME/Library/LaunchAgents/Teleruka.plist" ]; then
             exec "$1" --autostart-migrate
         fi' sh "$executable" ||
         echo "Teleruka will retry startup migration on the next launch for $account." >&2
