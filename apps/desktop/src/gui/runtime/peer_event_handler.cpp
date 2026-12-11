@@ -70,6 +70,7 @@ void AskInUserSession(MiniRtcPeerPtr* peer, std::string request_id, std::string 
       pretty += from[i];
     }
     if (browser) pretty = "— подключение из браузера";
+    if (from.rfind("cli-", 0) == 0) pretty = "— ИИ-агент или командная строка (Teleruka MCP)";
     const std::string who = name.empty() ? std::string("Кто-то") : name;
     std::wstring title = L"Teleruka \u00b7 запрос доступа";
     std::wstring text = Widen(who + " хочет подключиться к этому компьютеру.\n"

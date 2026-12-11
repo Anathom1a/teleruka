@@ -20,6 +20,11 @@ import { displayEnvironment } from "./environment.js";
 // Keep the public error categories while exposing only known native reasons.
 const connectionErrors = new Map<string, string>([
   ["incorrect_password", "AUTH_FAILED"],
+  ["access_denied", "ACCESS_DENIED"],
+  ["access_timeout", "ACCESS_TIMEOUT"],
+  ["access_request_failed", "CONNECTION_FAILED"],
+  ["daily_limit", "DAILY_LIMIT"],
+  ["server_busy", "CONNECTION_FAILED"],
   ["signaling_timeout", "CONNECTION_TIMEOUT"],
   ["connection_timeout", "CONNECTION_TIMEOUT"],
   ["signaling_login_failed", "CONNECTION_FAILED"],
@@ -445,6 +450,18 @@ export class Sessions {
       initialControl,
     );
   }
+  // Teleruka: подключение без пароля — владелец нажимает «Разрешить» и выбирает права.
+  async requestAccess(
+    deviceId: string,
+    mode: string,
+    display: number,
+    name: string,
+    signal?: AbortSignal,
+  ): Promise<Data> {
+    const config = await this.store.config();
+    const d: Device = { alias: deviceId, device_id: deviceId, server: config.server, port: config.port };
+    return this.connect(d, "", mode, display, undefined, signal, mode === "control", { name });
+  }
   async connectUI(v: View, args: unknown, signal?: AbortSignal): Promise<Data> {
     const p = parse(uiConnect, args);
     if (!!p.device_alias === !!p.device_id)
@@ -500,6 +517,7 @@ export class Sessions {
     view?: View,
     signal?: AbortSignal,
     initialControl = mode === "control",
+    access?: { name: string },
   ): Promise<Data> {
     if (this.closing) throw new Failure("SESSION_CLOSED");
     const established = [...this.active.values()].filter((s) => !s.connecting && !s.closing).length;
@@ -575,11 +593,13 @@ export class Sessions {
         mode,
         display,
         signal,
+        access,
       );
       password = "";
       if (mode === "control" && !initialControl)
         await native.request("control", { enabled: false }, 5000, signal);
-      const deadline = Date.now() + 35000;
+      // Запрос доступа ждёт ответа владельца до 75 с.
+      const deadline = Date.now() + (access ? 115000 : 35000);
       while (Date.now() < deadline) {
         if (this.closing || signal?.aborted) throw new Failure("CANCELLED");
         s.status = await native.request("status", {}, 5000, signal);

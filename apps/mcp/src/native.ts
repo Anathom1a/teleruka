@@ -151,6 +151,7 @@ export class NativeClient {
     mode: string,
     display: number,
     signal?: AbortSignal,
+    access?: { name: string },
   ): Promise<Data> {
     if (Buffer.byteLength(password) > 256 || /[\0\r\n]/.test(password))
       throw new Failure("INVALID_CREDENTIAL");
@@ -173,7 +174,8 @@ export class NativeClient {
     const secret = Buffer.from(password + "\n");
     password = "";
     (this.child.stdio[3] as Writable).end(secret, () => secret.fill(0));
-    return this.request("connect", { device, mode, display, ...this.videoOptions }, 7000, signal);
+    const extra = access ? { request_access: true, ...(access.name ? { name: access.name } : {}) } : {};
+    return this.request("connect", { device, mode, display, ...this.videoOptions, ...extra }, 7000, signal);
   }
   request(
     method: string,

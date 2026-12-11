@@ -882,7 +882,7 @@ private:
         throw std::invalid_argument("HELLO_REQUIRED");
       if (method == "connect") {
         Fields(j, {"id", "method", "device", "display", "mode",
-                    "decode_path", "decoder"});
+                    "decode_path", "decoder", "request_access", "name"});
         if (connected_once_)
           throw std::invalid_argument("NEW_PROCESS_REQUIRED");
         const auto device = String(j, "device", 9);
@@ -903,7 +903,11 @@ private:
         decode_path_ = path;
         decoder_ = decoder;
         options_.hardware_acceleration = decoder != "software";
-        auto password = Password();
+        // Teleruka: доступ по кнопке «Разрешить» у владельца, без пароля.
+        options_.request_access = j.contains("request_access") && j["request_access"].is_boolean() &&
+                                  j["request_access"].get<bool>();
+        options_.access_name = j.contains("name") ? String(j, "name", 64) : "";
+        auto password = options_.request_access ? std::string() : Password();
         connected_once_ = true;
         paused_ = false;
         allowed_ = mode == "control";

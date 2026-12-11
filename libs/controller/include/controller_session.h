@@ -55,7 +55,7 @@ private:
   uint64_t generation_ = 0, received_ = 0, dropped_ = 0, invalid_ = 0;
 };
 struct SessionOptions {
-  std::string host = "api.crossdesk.cn", log_directory;
+  std::string host = "api.teleruka.ru", log_directory;
   int port = 9099, display = 0, fps = 8;
   int preview_width = 1920, preview_height = 1080;
   int quality = 2, max_bitrate_bps = 6000000;
@@ -63,6 +63,9 @@ struct SessionOptions {
   std::chrono::seconds timeout{30};
   std::string diagnostic_directory;
   std::string network_proxy, proxy_username, proxy_password;
+  // Teleruka: вместо пароля попросить владельца нажать «Разрешить».
+  bool request_access = false;
+  std::string access_name;
 };
 // All public methods except the destructor run on one owner thread. Call Tick
 // regularly. Library callbacks only enqueue bounded events or copy one frame.
@@ -121,6 +124,7 @@ private:
   bool SendInput(const char *stream, const RemoteAction &action);
   void Preview();
   static void Signal(MiniRtcSignalStatus, const char *, size_t, void *);
+  static void SignalMessage(const char *, size_t, void *);
   static void Connection(MiniRtcConnectionStatus, const char *, size_t, void *);
   static void Data(const char *, size_t, const char *, size_t, const char *,
                    size_t, void *);

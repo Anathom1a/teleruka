@@ -257,6 +257,39 @@ export function createServer(
     { ui: true },
   );
   add(
+    "teleruka_request_access",
+    z.strictObject({
+      device_id: z.string().regex(/^\d{9}$/),
+      mode: mode.default("observe"),
+      display_index: z.int().min(0).max(63).default(0),
+      requester_name: z.string().min(1).max(64).optional(),
+    }),
+    "Ask the owner of a Teleruka computer for access without a password. The owner sees an approval window («Разрешить» / «Отклонить») and chooses permissions (screen, control, files, command line). Waits up to 75 seconds for the answer. requester_name is shown to the owner (default «ИИ-агент»). ACCESS_DENIED means the owner declined; ACCESS_TIMEOUT means nobody answered — tell the user, do not retry in a loop.",
+    async (p, ctx) => {
+      const selected = sessions.choose(supported(ctx), !!host(ctx));
+      const v = sessions.create(selected, p.device_id);
+      let result: Data;
+      try {
+        result = await sessions.requestAccess(
+          p.device_id,
+          p.mode,
+          p.display_index,
+          p.requester_name ?? "ИИ-агент",
+          ctx.mcpReq.signal,
+        );
+      } catch (error) {
+        sessions.views.delete(v.id);
+        throw error;
+      }
+      v.session = result.session_id;
+      let panelResult: Data;
+      try { panelResult = await openPanel(v, ctx); }
+      catch (error) { panelResult = { ...sessions.describe(v), panel_error: failure(error) }; }
+      return viewResult(v, { ...result, ...panelResult, state: result.state });
+    },
+    { ui: true },
+  );
+  add(
     "teleruka_get_session",
     z.strictObject({
       session_id: id.optional(),

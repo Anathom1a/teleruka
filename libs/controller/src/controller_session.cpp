@@ -33,6 +33,17 @@ void ControllerSession::Signal(MiniRtcSignalStatus s, const char *id, size_t n,
   } catch (...) {
   }
 }
+// Ответ сервера на запрос доступа: {"type":"access_result","transmission_id","status","grant"}.
+void ControllerSession::SignalMessage(const char *message, size_t n, void *p) {
+  try {
+    if (!message || !n || n > 4096) return;
+    auto j = json::parse(std::string(message, n), nullptr, false);
+    if (j.is_discarded() || j.value("type", "") != "access_result") return;
+    static_cast<ControllerSession *>(p)->Enqueue(
+        {7, 0, j.value("transmission_id", "") + "\n" + j.value("status", "") + "\n" + j.value("grant", "")});
+  } catch (...) {
+  }
+}
 void ControllerSession::Connection(MiniRtcConnectionStatus s, const char *, size_t,
                                    void *p) {
   auto &session = *static_cast<ControllerSession *>(p);
@@ -104,6 +115,7 @@ MiniRtcParams ControllerSession::Parameters() {
   p.video_degradation_preference =
       MiniRtcVideoDegradationPreference::MaintainResolution;
   p.on_signal_status = Signal;
+  p.on_signal_message = SignalMessage;
   p.on_connection_status = Connection;
   p.on_net_status_report = Network;
   p.on_receive_data_buffer = Data;
@@ -205,7 +217,8 @@ void ControllerSession::Tick() {
     return;
   }
   if (!Connected() && std::chrono::steady_clock::now() >= deadline_) {
-    Fail(state_ == "registering" ? "signaling_timeout" : "connection_timeout");
+    Fail(state_ == "registering" ? "signaling_timeout"
+         : state_ == "awaiting_access" ? "access_timeout" : "connection_timeout");
     return;
   }
   for (auto &e : pending) {
@@ -242,6 +255,21 @@ void ControllerSession::Tick() {
           break;
         }
         client_id_ = e.data;
+        if (options_.request_access) {
+          // Владелец увидит окно «Разрешить»; на ответ — до 75 секунд.
+          json request = {{"type", "access_request"}, {"transmission_id", device_},
+                          {"name", options_.access_name.empty() ? std::string("ИИ-агент")
+                                                                : options_.access_name}};
+          const auto text = request.dump();
+          if (MiniRtcSendSignalMessage(peer_, text.data(), text.size()) != 0) {
+            Fail("access_request_failed");
+            break;
+          }
+          state_ = "awaiting_access";
+          deadline_ = std::chrono::steady_clock::now() + std::chrono::seconds(75);
+          WriteControllerDiagnostic("Access request sent");
+          continue;
+        }
         state_ = "connecting";
         const auto join = device_ + "@" + password_;
         if (MiniRtcJoinConnection(peer_, join.c_str()) != 0)
@@ -249,11 +277,36 @@ void ControllerSession::Tick() {
         std::fill(password_.begin(), password_.end(), '\0');
         password_.clear();
       }
+    } else if (e.kind == 7 && state_ == "awaiting_access") {
+      const auto a = e.data.find('\n');
+      const auto b = a == std::string::npos ? a : e.data.find('\n', a + 1);
+      if (b == std::string::npos || e.data.substr(0, a) != device_) continue;
+      const auto status = e.data.substr(a + 1, b - a - 1);
+      const auto grant = e.data.substr(b + 1);
+      WriteControllerDiagnostic("Access result: " + status);
+      if (status == "granted" && grant.size() == 6) {
+        state_ = "connecting";
+        deadline_ = std::chrono::steady_clock::now() + options_.timeout;
+        const auto join = device_ + "@" + grant;
+        if (MiniRtcJoinConnection(peer_, join.c_str()) != 0) Fail("join_request_failed");
+      } else if (status == "denied") {
+        Fail("access_denied");
+        break;
+      } else if (status == "unavailable") {
+        Fail("device_offline_or_unavailable");
+        break;
+      } else if (status == "daily_limit") {
+        Fail("daily_limit");
+        break;
+      } else if (status == "busy") {
+        Fail("server_busy");
+        break;
+      }
     } else if (e.kind == 1) {
       WriteControllerDiagnostic("Connection status: " + std::to_string(e.code) + " (session " + state_ + ")");
       if (e.code == MiniRtcConnectionConnected && !Connected()) {
         state_ = "connected";
-        auto hello = MakeHostInformation("CrossDesk CLI", {}, false);
+        auto hello = MakeHostInformation("Teleruka CLI", {}, false);
         Send(kControlStream, hello.to_json());
         FreeRemoteAction(hello);
         RemoteAction mute{};

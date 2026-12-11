@@ -3,7 +3,7 @@ name: Teleruka MCP (Windows)
 on:
   push:
     branches: [main]
-    paths: ["apps/cli/**", "apps/mcp/**", ".github/workflows/teleruka-mcp.yml"]
+    paths: ["apps/cli/**", "apps/mcp/**", "libs/controller/**", ".github/workflows/teleruka-mcp.yml"]
   workflow_dispatch:
 
 permissions:
