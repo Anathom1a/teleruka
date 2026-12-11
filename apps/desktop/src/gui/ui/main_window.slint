@@ -896,6 +896,7 @@ export component MainWindow inherits Window {
     callback account-logout;
     callback account-open-cabinet;
     callback account-open-register;
+    callback account-refresh;
     in property <string> announcement-selected-id;
     in property <string> announcement-selected-revision;
     in property <string> announcement-selected-title;
@@ -1303,7 +1304,7 @@ export component MainWindow inherits Window {
     }
 
     changed menu-open => {
-        if root.menu-open { root.copy-feedback = CopyFeedback.idle; root.gallery-action("release", ""); }
+        if root.menu-open { root.copy-feedback = CopyFeedback.idle; root.gallery-action("release", ""); if root.account-signed-in { root.account-refresh(); } }
     }
     changed connection-dialog-open => { if root.connection-dialog-open { root.gallery-action("release", ""); } }
     changed permission-dialog-open => { if root.permission-dialog-open { root.gallery-action("release", ""); } }
@@ -1330,6 +1331,9 @@ export component MainWindow inherits Window {
         if root.wayland-notice-open { root.dialog-focus-pending = true; }
     }
 
+    changed account-open => {
+        if root.account-open && root.account-signed-in { root.account-refresh(); }
+    }
     changed messages-open => {
         if root.messages-open { root.dialog-focus-pending = true; }
     }

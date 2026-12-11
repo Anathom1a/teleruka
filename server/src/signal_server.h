@@ -33,6 +33,7 @@
 #include "session_recovery.h"
 #include "credential_queue.h"
 #include "signal_negotiation.h"
+#include "usage_limits.h"
 
 using nlohmann::json;
 
@@ -289,6 +290,7 @@ class SignalServer {
   std::shared_ptr<TransmissionManager> transmission_manager_;
   std::unique_ptr<DeviceDBManager> device_db_manager_;
   std::unique_ptr<SignalNegotiation> signal_negotiation_;
+  std::unique_ptr<UsageLimits> usage_limits_;
   std::unique_ptr<SessionRecovery> session_recovery_;
   std::unique_ptr<PresenceManager> presence_manager_;
   std::unique_ptr<NotificationService> notification_service_;

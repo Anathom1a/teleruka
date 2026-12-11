@@ -19,6 +19,8 @@ struct Profile {
   std::string until;
   int daily_hours = 0;
   int max_computers = 0;
+  // Connection time already used today (Moscow day), seconds.
+  int used_today_sec = 0;
 };
 
 struct Result {

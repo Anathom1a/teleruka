@@ -226,6 +226,11 @@ SignalServer::SignalServer(uint16_t port, std::string certs_dir,
       transmission_manager_, device_db_manager_.get(), nullptr,
       settings->issuer, nullptr, source_rate);
   signal_negotiation_->SetSessionRecovery(session_recovery_.get());
+  usage_limits_ = UsageLimits::FromEnv(transmission_manager_);
+  if (usage_limits_) {
+    signal_negotiation_->SetJoinBlocked(
+        [limits = usage_limits_.get()](const std::string& id) { return limits->Blocked(id); });
+  }
   auto send = [this](websocketpp::connection_hdl hdl, json msg) {
     websocketpp::connection_hdl guest;
     if (msg.value("type", "") == "user_join_transmission" && msg.value("status", "") == "success")

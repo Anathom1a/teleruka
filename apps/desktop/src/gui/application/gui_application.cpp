@@ -2903,6 +2903,19 @@ void GuiApplication::BindMainCallbacks(bool gallery_window) {
       });
     }).detach();
   });
+  main->on_account_refresh([this] {
+    const auto dir = path_manager_->GetConfigPath();
+    auto token = account::LoadToken(dir);
+    if (token.empty()) return;
+    std::thread([this, dir, token = std::move(token)] {
+      auto r = account::Me(token);
+      const bool revoked = !r.ok && r.status == 401;
+      if (revoked) account::ForgetToken(dir);
+      slint::invoke_from_event_loop([this, r = std::move(r), revoked] {
+        ApplyAccount(*ui_->main, r, revoked);
+      });
+    }).detach();
+  });
   main->on_account_logout([this] {
     const auto dir = path_manager_->GetConfigPath();
     const auto token = account::LoadToken(dir);
@@ -4935,6 +4948,10 @@ void GuiApplication::SyncConnectionDialog() {
                : localization::input_password[localization_language_index_];
   } else if (auth.unresponsive) {
     text = localization::join_unresponsive[localization_language_index_];
+  } else if (auth.daily_limit) {
+    text = "Бесплатные 3 часа подключений на сегодня закончились.\n"
+           "Новые подключения откроются в 00:00 по Москве.\n"
+           "Без ограничений по времени — тариф «Личный» на teleruka.ru";
   } else if (pending && auth.checking_delivery) {
     text = localization::join_checking[localization_language_index_];
   } else if (pending && auth.received) {

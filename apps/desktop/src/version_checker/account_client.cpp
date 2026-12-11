@@ -3,6 +3,7 @@
 #include <httplib.h>
 #include <nlohmann/json.hpp>
 
+#include <algorithm>
 #include <fstream>
 #include <iterator>
 #include <system_error>
@@ -39,6 +40,7 @@ Profile ParseProfile(const json& j) {
     p.plan_name = pl->value("name", "");
     p.daily_hours = pl->value("dailyHours", 0);
     p.max_computers = pl->value("maxComputers", 0);
+    p.used_today_sec = pl->value("usedTodaySec", 0);
     if (auto until = pl->find("until"); until != pl->end() && until->is_string()) p.until = *until;
   }
   return p;
@@ -154,7 +156,10 @@ std::string PlanSummary(const Profile& p) {
     // 2027-01-10T... -> 10.01.2027
     s += " · до " + p.until.substr(8, 2) + "." + p.until.substr(5, 2) + "." + p.until.substr(0, 4);
   } else if (p.daily_hours > 0) {
-    s += " · " + std::to_string(p.daily_hours) + " ч в сутки";
+    const int left = std::max(0, p.daily_hours * 3600 - p.used_today_sec) / 60;
+    s += " · сегодня осталось ";
+    if (left >= 60) s += std::to_string(left / 60) + " ч ";
+    s += std::to_string(left % 60) + " мин";
   }
   return s;
 }

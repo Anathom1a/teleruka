@@ -7,6 +7,7 @@ add_rules("mode.release", "mode.debug")
 
 add_requires("nlohmann_json 3.11.3", "spdlog 1.14.1", "sqlite3 3.49.0", "crossdesk-websocketpp 0.8.2")
 add_requires("openssl3 3.3.2", {system = false})
+add_requires("cpp-httplib v0.26.0", {configs = {ssl = true}})
 
 add_defines("ASIO_STANDALONE", "ASIO_HAS_STD_TYPE_TRAITS",
     "ASIO_HAS_STD_SHARED_PTR", "ASIO_HAS_STD_ADDRESSOF", "ASIO_HAS_STD_ATOMIC",
@@ -84,7 +85,9 @@ target("presence")
 target("server")
     set_kind("object")
     add_deps("log", "common", "negotiation", "presence", "admin", "notification")
-    add_files("src/signal_server.cpp", "src/signal_admin_listener.cpp", "src/resource_monitor.cpp")
+    add_files("src/signal_server.cpp", "src/signal_admin_listener.cpp", "src/resource_monitor.cpp",
+              "src/usage_limits.cpp")
+    add_packages("cpp-httplib")
 
 target("crossdesk_server")
     set_kind("binary")

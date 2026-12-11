@@ -88,6 +88,10 @@ class SignalNegotiation {
   }
   void SetCredentialRate(size_t limit) { credential_work_limiter_.SetSourceLimit(limit); }
   void SetSessionRecovery(SessionRecovery* recovery) { recovery_ = recovery; }
+  // Teleruka: refuse new connections from controllers out of free time.
+  void SetJoinBlocked(std::function<bool(const std::string&)> blocked) {
+    join_blocked_ = std::move(blocked);
+  }
   std::shared_ptr<DeviceAuthLimiter> AuthLimiter() const { return device_auth_limiter_; }
 
  private:
@@ -170,6 +174,7 @@ class SignalNegotiation {
   bool ConfirmDelivery(const DeliveryKey& key, websocketpp::connection_hdl host,
                        const std::string& delivery_id);
   SessionRecovery* recovery_ = nullptr;
+  std::function<bool(const std::string&)> join_blocked_;
 };
 
 #endif

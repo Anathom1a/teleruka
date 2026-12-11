@@ -773,6 +773,11 @@ bool SignalNegotiation::join_transmission(websocketpp::connection_hdl hdl,
       return true;
     }
   }
+  if (join_blocked_ && join_blocked_(user_id)) {
+    SetFailure(failure, "DAILY_LIMIT", "Free daily connection time is used up");
+    send_msg_(hdl, failure);
+    return true;
+  }
   if (password.empty() && ValidDeviceCredentials(transmission_id, password)) {
     // Older desktops probe with ID@ to open their password dialog. This is
     // not a password guess: never read the target record, spend a credential
