@@ -1075,6 +1075,8 @@ export component MainWindow inherits Window {
     callback refresh-password;
     callback reset-password(string) -> bool;
     callback format-remote-id(string) -> string;
+    // Teleruka: номер из буфера обмена (пустая строка — в буфере нет номера).
+    callback paste-remote-id() -> string;
     callback connect-requested(string);
     callback recent-connect(string);
     callback recent-disconnect(string);
@@ -1872,7 +1874,7 @@ export component MainWindow inherits Window {
                         color: ControlStyle.input-placeholder; vertical-alignment: center;
                     }
                     remote-id-editor := TextInput {
-                        x: root.lan-mode ? 12px : 20px; width: parent.width - 2 * self.x; height: parent.height;
+                        x: root.lan-mode ? 12px : 20px; width: parent.width - 2 * self.x - (root.lan-mode ? 0px : 92px); height: parent.height;
                         text <=> root.remote-id-input; font-size: root.lan-mode ? 18px : 24px; font-weight: 600; letter-spacing: root.lan-mode ? 0px : 1px;
                         // Текст, а не число: вставка «330 998 794» с пробелами иначе отбрасывается целиком.
                         input-type: InputType.text; color: WorkbenchStyle.text;
@@ -1891,6 +1893,30 @@ export component MainWindow inherits Window {
                                 formatted.character-count, formatted.character-count);
                         }
                         accepted => { root.submit-connection(); }
+                    }
+                    // Кнопка «Вставить»: у поля нет меню по правой кнопке, а номер часто присылают в мессенджере.
+                    if !root.lan-mode: Rectangle {
+                        x: parent.width - 98px; y: (parent.height - 34px) / 2; width: 88px; height: 34px;
+                        border-radius: 17px;
+                        background: paste-area.has-hover ? #e9ebef : #f3f4f6;
+                        Text { text: "Вставить"; font-size: 13px; font-weight: 600; color: WorkbenchStyle.text;
+                               horizontal-alignment: center; vertical-alignment: center; }
+                        paste-area := TouchArea {
+                            mouse-cursor: pointer;
+                            enabled: !root.connection-pending;
+                            clicked => {
+                                let id = root.paste-remote-id();
+                                if (id != "") {
+                                    root.remote-id-input = id;
+                                    root.connection-input-error = "";
+                                    remote-id-editor.focus();
+                                } else {
+                                    root.connection-input-error = "В буфере обмена нет номера из 9 цифр";
+                                }
+                            }
+                        }
+                        accessible-role: button;
+                        accessible-label: "Вставить номер из буфера обмена";
                     }
                 }
                 Text {

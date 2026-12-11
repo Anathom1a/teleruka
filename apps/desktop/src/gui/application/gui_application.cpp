@@ -2785,6 +2785,17 @@ void GuiApplication::BindMainCallbacks(bool gallery_window) {
   main->on_format_remote_id([](slint::SharedString value) {
     return UiText(FormatRemotePeerIdInput(std::string_view(value)));
   });
+  main->on_paste_remote_id([]() {
+    std::string text;
+    if (char* value = SDL_GetClipboardText()) {
+      text = value;
+      SDL_free(value);
+    }
+    // «Номер: 330 998 794 / Пароль: …» — берём цифры только до слова «Пароль».
+    if (const auto p = text.find("Пароль"); p != std::string::npos) text.resize(p);
+    const auto formatted = FormatRemotePeerIdInput(text);
+    return UiText(formatted.size() == 11 ? formatted : std::string());
+  });
   main->on_recent_connect(
       [this](slint::SharedString id) { ConnectFromUi(std::string(id)); });
   main->on_recent_disconnect([this](slint::SharedString id) {
