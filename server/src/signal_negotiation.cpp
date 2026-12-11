@@ -907,6 +907,9 @@ bool SignalNegotiation::access_request(websocketpp::connection_hdl hdl, const js
     return false;
   std::string name = j.value("name", "");
   if (name.size() > 64) name.resize(64);
+  // Optional account picture (base64 JPEG/PNG), capped well below the frame limit.
+  std::string avatar = j.contains("avatar") && j["avatar"].is_string() ? j["avatar"].get<std::string>() : "";
+  if (avatar.size() > 32 * 1024) avatar.clear();
   const std::string guest_id = transmission_manager_->GetUserId(hdl);
   if (guest_id.empty() || guest_id == target) return false;
   json reply = {{"type", "access_result"}, {"transmission_id", target}};
@@ -940,8 +943,10 @@ bool SignalNegotiation::access_request(websocketpp::connection_hdl hdl, const js
   if (request_id.empty()) return false;
   access_requests_[request_id] = {host_id, guest_id, hdl,
                                   std::chrono::steady_clock::now() + kAccessRequestTtl};
-  send_msg_(host_hdl, {{"type", "access_request"}, {"request_id", request_id},
-                       {"from", guest_id}, {"name", name}});
+  json forward = {{"type", "access_request"}, {"request_id", request_id},
+                  {"from", guest_id}, {"name", name}};
+  if (!avatar.empty()) forward["avatar"] = avatar;
+  send_msg_(host_hdl, forward);
   reply["status"] = "sent";
   send_msg_(hdl, reply);
   return true;

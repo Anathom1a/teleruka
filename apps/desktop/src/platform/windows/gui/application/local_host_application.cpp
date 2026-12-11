@@ -342,6 +342,12 @@ void GuiApplication::TickLocalHost() {
           const auto type = request.is_object() ? request.value("type", Json{}) : Json{};
           // Authentication, credential changes and connection ownership stay
           // exclusively in the persistent host's own signaling exchange.
+          if (type == "access_response" && request.is_object() &&
+              request.value("request_id", Json{}).is_string())
+            AccessDecided(request["request_id"].get<std::string>(),
+                          request.value("accept", false) == true,
+                          request.value("permissions", Json{}).is_number_integer()
+                              ? request["permissions"].get<int>() : kAccessAll);
           if (IdConnectionsAllowed() && peer_ &&
               (type == "recent_connections_presence" || type == "announcements_list" ||
                type == "access_request" || type == "access_response"))

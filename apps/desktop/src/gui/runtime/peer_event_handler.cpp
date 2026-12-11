@@ -13,6 +13,7 @@
 #include <mutex>
 #include <shared_mutex>
 #include <string>
+#include <functional>
 #include <thread>
 #include <unordered_map>
 #include <unordered_set>
@@ -56,9 +57,9 @@ std::wstring Widen(const std::string& text) {
 // to connect then appears as a system message box in the user's session; it
 // declines itself after 30 seconds, like the window in the app.
 void AskInUserSession(MiniRtcPeerPtr* peer, std::string request_id, std::string from,
-                      std::string name) {
+                      std::string name, std::function<void(bool)> decided) {
   std::thread([peer, request_id = std::move(request_id), from = std::move(from),
-               name = std::move(name)] {
+               name = std::move(name), decided = std::move(decided)] {
     DWORD session = 0;
     if (!ProcessIdToSessionId(GetCurrentProcessId(), &session) || session == 0)
       session = WTSGetActiveConsoleSessionId();
@@ -80,8 +81,10 @@ void AskInUserSession(MiniRtcPeerPtr* peer, std::string request_id, std::string 
         MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2 | MB_TOPMOST | MB_SETFOREGROUND, 30,
         &response, TRUE);
     const bool accept = shown && response == IDYES;
+    decided(accept);
     const std::string message = nlohmann::json{
-        {"type", "access_response"}, {"request_id", request_id}, {"accept", accept}}.dump();
+        {"type", "access_response"}, {"request_id", request_id}, {"accept", accept},
+        {"permissions", 7}}.dump();
     PeerSendSignalMessage(peer, message.data(), message.size());
   }).detach();
 }
@@ -210,16 +213,22 @@ void PeerEventHandler::OnSignalMessage(const char* message, size_t size,
   if (type == "access_request") {
     const auto id = j.value("request_id", "");
     if (id.empty() || id.size() > 64) return;
+    runtime->AccessRemember(id, j.value("from", "").substr(0, 32));
 #ifdef _WIN32
     if (runtime->unattended_host_) {
       // An open Teleruka window got it above and shows its own prompt.
       if (!runtime->local_gui_ready_.load())
         AskInUserSession(runtime->peer_, id, j.value("from", "").substr(0, 32),
-                         j.value("name", "").substr(0, 64));
+                         j.value("name", "").substr(0, 64),
+                         [runtime, id](bool accept) {
+                           runtime->AccessDecided(id, accept, GuiRuntime::kAccessAll);
+                         });
       return;
     }
 #endif
     std::lock_guard lock(runtime->access_mutex_);
+    const auto avatar = j.value("avatar", "");
+    runtime->access_request_avatar_ = avatar.size() <= 32 * 1024 ? avatar : "";
     runtime->access_request_id_ = id;
     runtime->access_request_from_ = j.value("from", "").substr(0, 32);
     runtime->access_request_name_ = j.value("name", "").substr(0, 64);

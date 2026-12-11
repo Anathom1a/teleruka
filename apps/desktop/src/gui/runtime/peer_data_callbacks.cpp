@@ -142,6 +142,17 @@ void PeerEventHandler::OnReceiveDataBuffer(
       runtime->HandleDeviceTrustMessage(remote_id, handler, data, size)) return;
   const auto viewer = runtime->FindRemoteSession(remote_id);
   if (viewer && viewer->peer_events_.get() != handler) return;
+  // Teleruka: a controller let in by «Разрешить» gets only what was ticked.
+  const int access_mask = viewer ? -1 : runtime->AccessMask(remote_id);
+  const auto access_allows = [access_mask](int bit) { return access_mask < 0 || (access_mask & bit); };
+  if (!access_allows(GuiRuntime::kAccessFiles) &&
+      (source_id == runtime->file_label_ || source_id == runtime->file_feedback_label_ ||
+       source_id == kClipboardFilesStream))
+    return;
+  if (!access_allows(GuiRuntime::kAccessClipboard) &&
+      (source_id == runtime->clipboard_label_ || source_id == web_clipboard::kStream ||
+       source_id == kClipboardFilesStream))
+    return;
   if (!viewer) {
     const bool trusted = runtime->TrustedControllerAllowed(remote_id);
 #ifdef _WIN32
@@ -161,6 +172,7 @@ void PeerEventHandler::OnReceiveDataBuffer(
     return;
   // MiniRTC reports the browser's reliable control channel as data-stream.
   if ((source_id == runtime->control_data_label_ || source_id == kWebControlStream) &&
+      access_allows(GuiRuntime::kAccessFiles) &&
       runtime->transfers_.HandleBrowser(data, size, handler, remote_id)) return;
   if (source_id == web_clipboard::kStream) {
     runtime->clipboard_.ReceiveWeb(
@@ -204,7 +216,8 @@ void PeerEventHandler::OnReceiveDataBuffer(
   if (json_str.find("\"automation\"") != std::string::npos) {
     const auto request = nlohmann::json::parse(json_str, nullptr, false);
     if (request.is_object() && request.value("type", nlohmann::json{}) == "automation") {
-      if (source_id == runtime->control_data_label_ && runtime->IsAuthorizedController(remote_id))
+      if (source_id == runtime->control_data_label_ && runtime->IsAuthorizedController(remote_id) &&
+          access_allows(GuiRuntime::kAccessInput))
         runtime->HandleAutomation(remote_id, request);
       return;
     }
@@ -304,6 +317,13 @@ void PeerEventHandler::OnReceiveDataBuffer(
     return;
   }
 
+  if (!access_allows(GuiRuntime::kAccessInput) &&
+      (remote_action.type == ControlType::mouse || remote_action.type == ControlType::keyboard ||
+       remote_action.type == ControlType::keyboard_state || remote_action.type == ControlType::text_input ||
+       remote_action.type == ControlType::touch_frame || remote_action.type == ControlType::service_command ||
+       remote_action.type == ControlType::privacy_command ||
+       remote_action.type == ControlType::display_resolution))
+    return;
   if (remote_action.type == ControlType::disconnect_lock_request) {
     if (!viewer && source_id == runtime->control_data_label_)
       runtime->QueueDisconnectLock(remote_id, handler, remote_action.lock_request_id);

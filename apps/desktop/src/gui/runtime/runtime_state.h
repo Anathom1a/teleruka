@@ -275,6 +275,32 @@ struct AccessApprovalState {
   std::string access_request_name_;
   std::chrono::steady_clock::time_point access_request_deadline_;
   bool access_request_new_ = false;
+  std::string access_request_avatar_;  // base64 picture of the requester
+  // What an approved controller may do: bit 1 mouse and keyboard, 2 files,
+  // 4 clipboard. Controllers that connected with the password are absent.
+  enum : int { kAccessInput = 1, kAccessFiles = 2, kAccessClipboard = 4, kAccessAll = 7 };
+  std::map<std::string, std::string> access_pending_from_;
+  std::map<std::string, int> access_permissions_;
+  static std::string AccessDevice(const std::string& id) {
+    return id.rfind("C-", 0) == 0 ? id.substr(2) : id;
+  }
+  void AccessRemember(const std::string& request_id, const std::string& from) {
+    std::lock_guard lock(access_mutex_);
+    if (access_pending_from_.size() > 64) access_pending_from_.clear();
+    access_pending_from_[request_id] = AccessDevice(from);
+  }
+  void AccessDecided(const std::string& request_id, bool accept, int mask) {
+    std::lock_guard lock(access_mutex_);
+    const auto it = access_pending_from_.find(request_id);
+    if (it == access_pending_from_.end()) return;
+    if (accept) access_permissions_[it->second] = mask & kAccessAll;
+    access_pending_from_.erase(it);
+  }
+  int AccessMask(const std::string& remote_id) {
+    std::lock_guard lock(access_mutex_);
+    const auto it = access_permissions_.find(AccessDevice(remote_id));
+    return it == access_permissions_.end() ? -1 : it->second;
+  }
 };
 
 struct RuntimeState : InfrastructureState,

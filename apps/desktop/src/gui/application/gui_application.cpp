@@ -70,6 +70,7 @@
 #include "runtime/display_window_frame.h"
 #if _WIN32
 #include <windows.h>
+#include <sddl.h>
 
 #include "platform/path_backend.h"
 #include "platform/windows/gui/folder_dialog.h"
@@ -450,6 +451,120 @@ HICON LoadSlintTrayIcon() {
 #endif
 
 // Teleruka account state shown in the menu and the account dialog.
+// Teleruka access request helpers.
+std::string Base64Encode(const std::string& in) {
+  static const char* t = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+  std::string out;
+  int val = 0, bits = -6;
+  for (unsigned char c : in) {
+    val = (val << 8) + c;
+    bits += 8;
+    while (bits >= 0) {
+      out.push_back(t[(val >> bits) & 0x3F]);
+      bits -= 6;
+    }
+  }
+  if (bits > -6) out.push_back(t[((val << 8) >> (bits + 8)) & 0x3F]);
+  while (out.size() % 4) out.push_back('=');
+  return out;
+}
+
+std::string Base64Decode(const std::string& in) {
+  std::string out;
+  int val = 0, bits = -8;
+  for (unsigned char c : in) {
+    int d;
+    if (c >= 'A' && c <= 'Z') d = c - 'A';
+    else if (c >= 'a' && c <= 'z') d = c - 'a' + 26;
+    else if (c >= '0' && c <= '9') d = c - '0' + 52;
+    else if (c == '+') d = 62;
+    else if (c == '/') d = 63;
+    else if (c == '=') break;
+    else return {};
+    val = (val << 6) + d;
+    bits += 6;
+    if (bits >= 0) {
+      out.push_back(static_cast<char>((val >> bits) & 0xFF));
+      bits -= 8;
+    }
+  }
+  return out;
+}
+
+// The Windows account picture, as AnyDesk shows it: Public\AccountPictures\<SID>.
+std::string AccountPictureBase64() {
+#ifdef _WIN32
+  HANDLE token = nullptr;
+  if (!OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &token)) return {};
+  std::vector<unsigned char> buffer(256);
+  DWORD size = 0;
+  std::string sid;
+  if (GetTokenInformation(token, TokenUser, buffer.data(), static_cast<DWORD>(buffer.size()), &size)) {
+    LPSTR text = nullptr;
+    if (ConvertSidToStringSidA(reinterpret_cast<TOKEN_USER*>(buffer.data())->User.Sid, &text)) {
+      sid = text;
+      LocalFree(text);
+    }
+  }
+  CloseHandle(token);
+  if (sid.empty()) return {};
+  char public_dir[MAX_PATH] = "";
+  if (!GetEnvironmentVariableA("PUBLIC", public_dir, MAX_PATH)) return {};
+  std::error_code ec;
+  const std::filesystem::path dir = std::filesystem::path(public_dir) / "AccountPictures" / sid;
+  std::filesystem::path best;
+  for (const auto& entry : std::filesystem::directory_iterator(dir, ec)) {
+    const auto file = entry.path().filename().string();
+    if (file.find("Image96") != std::string::npos || (best.empty() && file.find("Image64") != std::string::npos))
+      best = entry.path();
+  }
+  if (best.empty()) return {};
+  const auto bytes = std::filesystem::file_size(best, ec);
+  if (ec || bytes == 0 || bytes > 24 * 1024) return {};
+  std::ifstream input(best, std::ios::binary);
+  std::string data((std::istreambuf_iterator<char>(input)), std::istreambuf_iterator<char>());
+  return Base64Encode(data);
+#else
+  return {};
+#endif
+}
+
+// Writes the requester's picture where Slint can load it; empty if unusable.
+std::string SaveAccessPicture(const std::string& base64) {
+  if (base64.empty()) return {};
+  const auto data = Base64Decode(base64);
+  const bool jpeg = data.size() > 3 && static_cast<unsigned char>(data[0]) == 0xFF &&
+                    static_cast<unsigned char>(data[1]) == 0xD8;
+  const bool png = data.size() > 8 && data.compare(1, 3, "PNG") == 0;
+  if (!jpeg && !png) return {};
+  std::error_code ec;
+  const auto path = std::filesystem::temp_directory_path(ec) /
+                    (jpeg ? "teleruka-access-picture.jpg" : "teleruka-access-picture.png");
+  if (ec) return {};
+  std::ofstream output(path, std::ios::binary | std::ios::trunc);
+  output.write(data.data(), static_cast<std::streamsize>(data.size()));
+  return output ? path.string() : std::string();
+}
+
+// First letter of a name, UTF-8 aware, upper-cased for Cyrillic and Latin.
+std::string InitialOf(const std::string& name) {
+  if (name.empty()) return "?";
+  const unsigned char c = name[0];
+  const size_t len = c < 0x80 ? 1 : (c >> 5) == 0x6 ? 2 : (c >> 4) == 0xE ? 3 : 4;
+  std::string first = name.substr(0, len);
+  if (len == 1) {
+    first[0] = static_cast<char>(std::toupper(c));
+  } else if (len == 2) {
+    const unsigned char b = first[1];
+    if (c == 0xD0 && b >= 0xB0 && b <= 0xBF) first[1] = static_cast<char>(b - 0x20);  // а..п
+    else if (c == 0xD1 && b >= 0x80 && b <= 0x8F) {                                  // р..я
+      first[0] = static_cast<char>(0xD0);
+      first[1] = static_cast<char>(b + 0x20);
+    }
+  }
+  return first;
+}
+
 void ApplyAccount(ui::MainWindow& w, const account::Result& r, bool signed_out) {
   w.set_account_busy(false);
   if (r.ok) {
@@ -3055,9 +3170,11 @@ void GuiApplication::BindMainCallbacks(bool gallery_window) {
 #endif
       name = host;
     }
-    const std::string message = nlohmann::json{
-        {"type", "access_request"}, {"transmission_id", props->remote_id_},
-        {"name", name}}.dump();
+    nlohmann::json request = {
+        {"type", "access_request"}, {"transmission_id", props->remote_id_}, {"name", name}};
+    const auto avatar = AccountPictureBase64();
+    if (!avatar.empty()) request["avatar"] = avatar;
+    const std::string message = request.dump();
     std::lock_guard lock(access_mutex_);
     access_asked_id_ = props->remote_id_;
     access_asked_at_ = std::chrono::steady_clock::now();
@@ -3071,8 +3188,13 @@ void GuiApplication::BindMainCallbacks(bool gallery_window) {
     }
     main->set_access_request_open(false);
     if (id.empty()) return;
+    const int permissions = (main->get_access_allow_input() ? kAccessInput : 0) |
+        (main->get_access_allow_files() ? kAccessFiles : 0) |
+        (main->get_access_allow_clipboard() ? kAccessClipboard : 0);
+    AccessDecided(id, accept, permissions);
     const std::string message = nlohmann::json{
-        {"type", "access_response"}, {"request_id", id}, {"accept", accept}}.dump();
+        {"type", "access_response"}, {"request_id", id}, {"accept", accept},
+        {"permissions", permissions}}.dump();
     PeerSendSignalMessage(peer_, message.data(), message.size());
   });
   main->on_open_permissions([this, main] {
@@ -4714,7 +4836,7 @@ void GuiApplication::SyncMainWindow() {
   }
   {
     bool show = false;
-    std::string from, name;
+    std::string from, name, avatar;
     int seconds = 0;
     {
       std::lock_guard lock(access_mutex_);
@@ -4728,6 +4850,7 @@ void GuiApplication::SyncMainWindow() {
         from = access_request_from_;
         name = access_request_name_;
         show = access_request_new_;
+        if (show) avatar = access_request_avatar_;
         access_request_new_ = false;
       }
     }
@@ -4738,10 +4861,21 @@ void GuiApplication::SyncMainWindow() {
         if (i && (from.size() - i) % 3 == 0) pretty += ' ';
         pretty += from[i];
       }
-      main->set_access_request_title(UiText(
-          (name.empty() ? std::string("Кто-то") : name) + " хочет подключиться"));
-      main->set_access_request_detail(UiText("С компьютера " + pretty +
-          ". Разрешайте, только если ждёте этого человека."));
+      const std::string who = name.empty() ? std::string("Без имени") : name;
+      main->set_access_request_title(UiText(who));
+      main->set_access_request_detail(UiText("Компьютер " + pretty));
+      if (show) {
+        main->set_access_allow_input(true);
+        main->set_access_allow_files(true);
+        main->set_access_allow_clipboard(true);
+        main->set_access_request_initial(UiText(InitialOf(who)));
+        main->set_access_request_has_picture(false);
+        const auto picture = SaveAccessPicture(avatar);
+        if (!picture.empty()) {
+          main->set_access_request_picture(slint::Image::load_from_path(slint::SharedString(picture)));
+          main->set_access_request_has_picture(true);
+        }
+      }
       main->set_access_request_seconds(seconds);
       main->set_access_request_open(true);
       if (show) ShowMainWindow();
