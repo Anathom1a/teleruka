@@ -207,7 +207,8 @@ struct LogCollection {
 
 LogCollection FindLogs(const DiagnosticLogDirectories& dirs) {
   LogCollection logs;
-  logs.AddFamily(dirs.application, "crossdesk", "", 8 * kMiB, true);
+  logs.AddFamily(dirs.application, "teleruka", "", 8 * kMiB, true);
+  logs.AddFamily(dirs.application, "crossdesk", "", 2 * kMiB);  // до 1.8.4
   logs.AddFamily(dirs.transport, "minirtc", "", 8 * kMiB, true);
   logs.AddComponents(dirs.application, "", 5 * kMiB);
   // A portable helper may fall back to its account profile when the
@@ -222,7 +223,8 @@ LogCollection FindLogs(const DiagnosticLogDirectories& dirs) {
   }
   if (dirs.using_last_host_directories)
     logs.coverage += "Persistent host: using the last reported log directories.\n";
-  logs.AddFamily(*dirs.host, "crossdesk", "host/", 2 * kMiB, true);
+  logs.AddFamily(*dirs.host, "teleruka", "host/", 2 * kMiB, true);
+  logs.AddFamily(*dirs.host, "crossdesk", "host/", 2 * kMiB);
   logs.AddFamily(*dirs.host, "minirtc", "host/", 2 * kMiB, true);
   // Older hosts advertise only the unattended directory in their account profile.
   const auto profile = dirs.host->filename() == "unattended" ? dirs.host->parent_path() : fs::path{};
