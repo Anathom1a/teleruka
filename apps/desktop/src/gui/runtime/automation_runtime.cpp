@@ -5,7 +5,7 @@
 #ifdef _WIN32
 #include <thread>
 
-#include "remote_shell.h"
+#include "platform/windows/remote_shell.h"
 #endif
 
 namespace crossdesk {
