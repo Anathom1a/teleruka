@@ -154,9 +154,40 @@ void PeerEventHandler::OnSignalMessage(const char* message, size_t size,
 #ifdef _WIN32
   if (runtime->unattended_host_ && runtime->local_host_ &&
       (type == "presence" || type == "presence_update" ||
-       type == "announcements" || type == "announcements_changed"))
+       type == "announcements" || type == "announcements_changed" ||
+       type == "access_request" || type == "access_result"))
     runtime->local_host_->Send({{"op", "signal"}, {"message", s}});
 #endif
+  if (type == "access_request") {
+    const auto id = j.value("request_id", "");
+    if (id.empty() || id.size() > 64) return;
+    std::lock_guard lock(runtime->access_mutex_);
+    runtime->access_request_id_ = id;
+    runtime->access_request_from_ = j.value("from", "").substr(0, 32);
+    runtime->access_request_name_ = j.value("name", "").substr(0, 64);
+    runtime->access_request_deadline_ = std::chrono::steady_clock::now() + std::chrono::seconds(30);
+    runtime->access_request_new_ = true;
+    return;
+  }
+  if (type == "access_result") {
+    std::lock_guard lock(runtime->access_mutex_);
+    if (runtime->access_status_ != 1 ||
+        j.value("transmission_id", "") != runtime->access_asked_id_) return;
+    const auto status = j.value("status", "");
+    if (status == "granted") {
+      const auto grant = j.value("grant", "");
+      if (grant.empty() || grant.size() > 6) return;
+      runtime->access_grant_ = grant;
+      runtime->access_status_ = 0;
+    } else if (status == "denied") {
+      runtime->access_status_ = 2;
+    } else if (status == "unavailable" || status == "busy") {
+      runtime->access_status_ = 3;
+    } else if (status == "daily_limit") {
+      runtime->access_status_ = 4;
+    }
+    return;
+  }
   if (type == "join_delivery") {
     const auto props = runtime->FindRemoteSession(j.value("transmission_id", ""));
     if (props && !props->closing_) props->connection_auth_.Delivery(j.value("status", "") == "received");

@@ -260,12 +260,29 @@ struct ConnectionState {
   bool pending_presence_remember_password_ = false;
 };
 
+// Teleruka access by approval: the controller's request and the host's
+// incoming one. Written on the signaling thread, read on the UI thread.
+struct AccessApprovalState {
+  std::mutex access_mutex_;
+  // Controller side.
+  std::string access_asked_id_;
+  int access_status_ = 0;  // 0 none, 1 waiting, 2 denied, 3 unavailable, 4 limit
+  std::string access_grant_;
+  // Host side.
+  std::string access_request_id_;
+  std::string access_request_from_;
+  std::string access_request_name_;
+  std::chrono::steady_clock::time_point access_request_deadline_;
+  bool access_request_new_ = false;
+};
+
 struct RuntimeState : InfrastructureState,
                       RecentConnectionsState,
                       PeerState,
                       PlatformIntegrationState,
                       UserSettingsState,
                       PasswordChangeState,
+                      AccessApprovalState,
                       ConnectionState {};
 
 } // namespace crossdesk::gui_detail

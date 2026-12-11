@@ -3043,6 +3043,37 @@ void GuiApplication::BindMainCallbacks(bool gallery_window) {
     props->rejoin_ = true;
     need_to_rejoin_ = true;
   });
+  main->on_connection_request_access([this, main] {
+    const auto props = FindRemoteSession(ui_->connection_dialog_remote_id);
+    if (!props) return;
+    std::string name(main->get_account_name());
+    if (name.empty()) {
+      char host[128] = "";
+#ifdef _WIN32
+      DWORD size = sizeof(host);
+      if (!GetComputerNameA(host, &size)) host[0] = 0;
+#endif
+      name = host;
+    }
+    const std::string message = nlohmann::json{
+        {"type", "access_request"}, {"transmission_id", props->remote_id_},
+        {"name", name}}.dump();
+    std::lock_guard lock(access_mutex_);
+    access_asked_id_ = props->remote_id_;
+    access_status_ = PeerSendSignalMessage(peer_, message.data(), message.size()) == 0 ? 1 : 3;
+  });
+  main->on_access_request_answer([this, main](bool accept) {
+    std::string id;
+    {
+      std::lock_guard lock(access_mutex_);
+      id.swap(access_request_id_);
+    }
+    main->set_access_request_open(false);
+    if (id.empty()) return;
+    const std::string message = nlohmann::json{
+        {"type", "access_response"}, {"request_id", id}, {"accept", accept}}.dump();
+    PeerSendSignalMessage(peer_, message.data(), message.size());
+  });
   main->on_open_permissions([this, main] {
 #ifdef __APPLE__
     mac_permission_dialog_dismissed_ = false;
@@ -4680,6 +4711,43 @@ void GuiApplication::SyncMainWindow() {
   if (!ui_) {
     return;
   }
+  {
+    bool show = false;
+    std::string from, name;
+    int seconds = 0;
+    {
+      std::lock_guard lock(access_mutex_);
+      const auto now = std::chrono::steady_clock::now();
+      if (!access_request_id_.empty() && access_request_deadline_ <= now) {
+        access_request_id_.clear();  // The server declines it on expiry.
+      }
+      if (!access_request_id_.empty()) {
+        seconds = static_cast<int>(std::chrono::ceil<std::chrono::seconds>(
+            access_request_deadline_ - now).count());
+        from = access_request_from_;
+        name = access_request_name_;
+        show = access_request_new_;
+        access_request_new_ = false;
+      }
+    }
+    auto& main = ui_->main;
+    if (seconds > 0) {
+      std::string pretty;
+      for (size_t i = 0; i < from.size(); ++i) {
+        if (i && (from.size() - i) % 3 == 0) pretty += ' ';
+        pretty += from[i];
+      }
+      main->set_access_request_title(UiText(
+          (name.empty() ? std::string("Кто-то") : name) + " хочет подключиться"));
+      main->set_access_request_detail(UiText("С компьютера " + pretty +
+          ". Разрешайте, только если ждёте этого человека."));
+      main->set_access_request_seconds(seconds);
+      main->set_access_request_open(true);
+      if (show) ShowMainWindow();
+    } else if (main->get_access_request_open()) {
+      main->set_access_request_open(false);
+    }
+  }
   SyncAnnouncements();
 #if _WIN32
   ConfigureWindowsWindowIcons(ui_->main->window().win32_hwnd());
@@ -4977,6 +5045,24 @@ void GuiApplication::SyncConnectionDialog() {
   auto& other = ui_->Window(!gallery_dialog);
   other->set_connection_pending(false);
   other->set_connection_dialog_open(false);
+  int access_status = 0;
+  {
+    std::string grant;
+    {
+      std::lock_guard lock(access_mutex_);
+      if (access_asked_id_ == props->remote_id_) {
+        grant.swap(access_grant_);
+        access_status = access_status_;
+      }
+    }
+    if (!grant.empty() && props->connection_auth_.Begin(grant)) {
+      std::memset(props->remote_password_, 0, sizeof(props->remote_password_));
+      std::memcpy(props->remote_password_, grant.data(), grant.size());
+      props->remember_password_ = false;  // One-time grant, never stored.
+      props->rejoin_ = true;
+      need_to_rejoin_ = true;
+    }
+  }
   const MiniRtcConnectionStatus status = props->connection_status_.load();
   const auto auth = props->connection_auth_.Get();
   const bool password_required = auth.password_required ||
@@ -4990,6 +5076,16 @@ void GuiApplication::SyncConnectionDialog() {
            : auth.incorrect_password
                ? localization::reinput_password[localization_language_index_]
                : localization::input_password[localization_language_index_];
+    if (!auth.validating) {
+      if (access_status == 1)
+        text = "Запрос отправлен. Ждём, пока на том компьютере нажмут «Разрешить»…";
+      else if (access_status == 2)
+        text = "На том компьютере отклонили запрос.\nВведите пароль или попросите ещё раз.";
+      else if (access_status == 3)
+        text = "Не удалось передать запрос. Введите пароль.";
+      else if (access_status == 4)
+        text = "Бесплатные 3 часа подключений на сегодня закончились.";
+    }
   } else if (auth.unresponsive) {
     text = localization::join_unresponsive[localization_language_index_];
   } else if (auth.daily_limit) {
@@ -5024,6 +5120,7 @@ void GuiApplication::SyncConnectionDialog() {
   dialog->set_connection_pending(pending);
   dialog->set_connection_password_required(password_required);
   dialog->set_connection_validating(auth.validating);
+  dialog->set_connection_access_waiting(access_status == 1);
   if (password_required && !auth.validating &&
       !ui_->connection_password_initialized) {
     dialog->set_connection_password(props->remote_password_);

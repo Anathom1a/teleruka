@@ -850,6 +850,17 @@ bool SignalNegotiation::join_transmission(websocketpp::connection_hdl hdl,
 }
 
 namespace {
+// Grants fill the client's six-character password slot. They are bound to
+// one computer and one already-authenticated controller and expire in 60 s,
+// so the alphabet's entropy is not what keeps them safe.
+std::string RandomGrant() {
+  static const char* alphabet = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  unsigned char raw[6];
+  if (RAND_bytes(raw, sizeof(raw)) != 1) return {};
+  std::string out;
+  for (auto b : raw) out += alphabet[b % 56];
+  return out;
+}
 std::string RandomHex(size_t bytes) {
   std::vector<unsigned char> raw(bytes);
   if (RAND_bytes(raw.data(), static_cast<int>(raw.size())) != 1) return {};
@@ -942,7 +953,8 @@ bool SignalNegotiation::access_response(websocketpp::connection_hdl hdl, const j
   access_requests_.erase(it);
   json reply = {{"type", "access_result"}, {"transmission_id", request.host_id}};
   if (j.value("accept", false) && access_grants_.size() < kAccessMax) {
-    const std::string grant = RandomHex(24);
+    std::string grant = RandomGrant();
+    while (!grant.empty() && access_grants_.count(grant)) grant = RandomGrant();
     if (grant.empty()) return false;
     access_grants_[grant] = {request.host_id, request.guest_id,
                              std::chrono::steady_clock::now() + kAccessGrantTtl};

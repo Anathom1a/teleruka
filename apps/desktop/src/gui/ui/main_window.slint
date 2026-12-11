@@ -946,6 +946,14 @@ export component MainWindow inherits Window {
     in property <string> connection-status-text: "";
     in property <bool> connection-pending: false;
     in property <bool> connection-password-required: false;
+    in property <bool> connection-access-waiting: false;
+    callback connection-request-access();
+    // Teleruka: an incoming request to connect without the password.
+    in property <bool> access-request-open: false;
+    in property <string> access-request-title;
+    in property <string> access-request-detail;
+    in property <int> access-request-seconds;
+    callback access-request-answer(bool);
     in property <bool> connection-validating: false;
     in-out property <string> connection-password: "";
     in-out property <bool> connection-remember-password: false;
@@ -3273,7 +3281,14 @@ export component MainWindow inherits Window {
             y: (parent.height - self.height) / 2;
             width: 340px;
             height: (root.prompt-password-required && !root.prompt-validating ? 236px : 168px)
+                + (!root.lan-open && root.connection-password-required && !root.connection-validating ? 40px : 0px)
                 + max(0px, connection-prompt-text.preferred-height - 46px);
+            if !root.lan-open && root.connection-password-required && !root.connection-validating: WorkbenchButton {
+                x: 24px; y: parent.height - 104px; width: parent.width - 48px; height: 32px;
+                text: root.connection-access-waiting ? "Ждём ответа…" : "Попросить доступ без пароля";
+                enabled: !root.connection-access-waiting;
+                clicked => { root.connection-request-access(); }
+            }
             connection-prompt-text := Text {
                 x: 24px; y: 24px; width: parent.width - 48px; height: max(46px, self.preferred-height);
                 text: root.gallery-mode && root.lan-open
@@ -3333,6 +3348,48 @@ export component MainWindow inherits Window {
                     primary: true; text: UiStrings.ok;
                     clicked => { root.connection-acknowledge(); }
                 }
+            }
+        }
+    }
+
+    // Teleruka: someone asks to connect without the password.
+    if root.access-request-open: Rectangle {
+        background: #1b1f2460;
+        z: 60;
+        TouchArea { }
+        Rectangle {
+            x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2;
+            width: 380px; height: 236px;
+            background: white; border-radius: UiRadius.surface;
+            border-width: 2px; border-color: WorkbenchStyle.ink; clip: true;
+            Rectangle {
+                x: 0px; y: 0px; width: parent.width; height: 44px; background: WorkbenchStyle.ink;
+                Rectangle { x: 18px; y: 16px; width: 12px; height: 12px; border-radius: 6px; border-width: 3px; border-color: white; background: WorkbenchStyle.ink; }
+                Text { x: 38px; width: parent.width - 56px; height: parent.height; text: "Teleruka · запрос доступа"; color: white; font-size: 13px; font-weight: 700; vertical-alignment: center; }
+            }
+            Text {
+                x: 18px; y: 58px; width: parent.width - 36px; height: 26px;
+                text: root.access-request-title; font-size: 18px; font-weight: 800;
+                color: WorkbenchStyle.text; overflow: elide; vertical-alignment: center;
+            }
+            Text {
+                x: 18px; y: 88px; width: parent.width - 36px; height: 40px;
+                text: root.access-request-detail; font-size: 12px; color: WorkbenchStyle.muted-text; wrap: word-wrap;
+            }
+            WorkbenchButton {
+                x: 18px; y: 144px; width: (parent.width - 48px) / 2; height: 42px;
+                text: "Отклонить";
+                clicked => { root.access-request-answer(false); }
+            }
+            WorkbenchButton {
+                x: parent.width / 2 + 6px; y: 144px; width: (parent.width - 48px) / 2; height: 42px;
+                primary: true; text: "Разрешить";
+                clicked => { root.access-request-answer(true); }
+            }
+            Text {
+                x: 18px; y: 198px; width: parent.width - 36px; height: 20px;
+                text: "Автоматически отклоню через " + root.access-request-seconds + " с";
+                font-size: 12px; color: WorkbenchStyle.muted-text;
             }
         }
     }
