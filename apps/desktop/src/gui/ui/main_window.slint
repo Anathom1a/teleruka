@@ -66,8 +66,8 @@ component ModeSwitch inherits WorkbenchButton {
     out property <length> label-width: max(136px, 6px + 2 * (2 * root.label-inset
         + max(left-label-metrics.preferred-width, right-label-metrics.preferred-width)));
     private property <length> label-inset: 4px;
-    height: 28px;
-    background: WorkbenchStyle.field-surface;
+    height: 30px;
+    background: white;
     accessible-role: switch;
     accessible-label: root.right-label;
     accessible-checked: root.checked;
@@ -82,17 +82,17 @@ component ModeSwitch inherits WorkbenchButton {
         y: 2px;
         width: (parent.width - 6px) / 2;
         height: parent.height - 4px;
-        border-radius: UiRadius.control;
-        background: WorkbenchStyle.accent;
+        border-radius: self.height / 2;
+        background: WorkbenchStyle.ink;
         animate x { duration: 180ms; easing: ease-in-out; }
     }
     left-label-metrics := Text {
         visible: false; accessible-role: none;
-        text: root.left-label; font-size: 12px; font-weight: 500;
+        text: root.left-label; font-size: 12px; font-weight: 600;
     }
     right-label-metrics := Text {
         visible: false; accessible-role: none;
-        text: root.right-label; font-size: 12px; font-weight: 500;
+        text: root.right-label; font-size: 12px; font-weight: 600;
     }
     for right in [false, true]: Text {
         x: (right ? parent.width / 2 + 1px : 2px) + root.label-inset;
@@ -101,7 +101,7 @@ component ModeSwitch inherits WorkbenchButton {
         height: parent.height - 4px;
         text: right ? root.right-label : root.left-label;
         font-size: 12px;
-        font-weight: 500;
+        font-weight: 600;
         overflow: elide;
         color: root.checked == right ? white : WorkbenchStyle.muted-text;
         horizontal-alignment: center;
@@ -1569,9 +1569,10 @@ export component MainWindow inherits Window {
             // Button tooltips extend below these cards into the recent section.
             z: 1;
             local-card := WorkbenchCard {
+                metro: true;
                 x: 0px; y: 0px;
                 width: (parent.width - 16px) / 2; height: parent.height;
-                Text { x: 16px; y: 14px; width: parent.width - 32px; height: 24px; overflow: elide; text: UiStrings.local-desktop; font-size: 16px; font-weight: 600; color: WorkbenchStyle.text; }
+                Text { x: 16px; y: 14px; width: parent.width - 32px; height: 24px; overflow: elide; text: UiStrings.local-desktop; font-size: 17px; font-weight: 800; color: WorkbenchStyle.text; }
                 Text { x: 16px; y: 38px; width: parent.width - 32px; height: 18px; text: root.lan-mode ? GalleryStrings.texts[69] : GalleryStrings.texts[70]; font-size: 11px; color: WorkbenchStyle.muted-text; overflow: elide; }
                 local-address-label := Text { x: 16px; y: 68px; height: 18px; text: root.lan-mode ? GalleryStrings.texts[71] : UiStrings.local-id; font-size: 12px; color: WorkbenchStyle.muted-text; vertical-alignment: top; }
                 lan-switch-ip-metrics := Text {
@@ -1638,13 +1639,13 @@ export component MainWindow inherits Window {
                     animate outline-color { duration: 120ms; }
                     id-metrics := Text {
                         visible: false; accessible-role: none;
-                        text: root.local-id; font-size: 24px; font-weight: 600; letter-spacing: 1px;
+                        text: root.local-id; font-size: 28px; font-weight: 800; letter-spacing: 1px;
                     }
                     if !root.lan-mode: Text {
                         x: 12px; width: copy-separator.x - self.x - 4px; height: parent.height;
                         text: root.local-id;
                         font-size: id-metrics.font-size * min(1, self.width / max(1px, id-metrics.preferred-width));
-                        font-weight: 600; letter-spacing: self.font-size / 24; overflow: elide;
+                        font-weight: 800; letter-spacing: self.font-size / 24; overflow: elide;
                         color: WorkbenchStyle.text; vertical-alignment: center;
                     }
                     copy-separator := SurfaceSeparator { x: copy-button.x - 2px; y: 10px; width: 1px; height: parent.height - 20px; vertical: true; outline-color: UiSurface.separator; }
@@ -1827,8 +1828,9 @@ export component MainWindow inherits Window {
                 }
             }
             WorkbenchCard {
+                metro: true; metro-colors: [#1d66bf, #8b3b90];
                 x: local-card.width + 16px; y: 0px; width: local-card.width; height: parent.height;
-                Text { x: 16px; y: 14px; width: parent.width - 32px; height: 24px; overflow: elide; text: UiStrings.remote-desktop; font-size: 16px; font-weight: 600; color: WorkbenchStyle.text; }
+                Text { x: 16px; y: 14px; width: parent.width - 32px; height: 24px; overflow: elide; text: UiStrings.remote-desktop; font-size: 17px; font-weight: 800; color: WorkbenchStyle.text; }
                 Text { x: 16px; y: 38px; width: parent.width - 32px; height: 18px; text: root.lan-mode ? GalleryStrings.texts[235] : GalleryStrings.texts[84]; font-size: 11px; color: WorkbenchStyle.muted-text; overflow: elide; }
                 Text { x: 16px; y: 68px; height: 18px; text: root.lan-mode ? GalleryStrings.texts[234] : UiStrings.remote-id; font-size: 12px; color: WorkbenchStyle.muted-text; }
                 FlatSurface {
@@ -2325,10 +2327,10 @@ export component MainWindow inherits Window {
             y: parent.height - 28px;
             height: 28px;
             background: white;
-            SurfaceSeparator {
+            Rectangle {
                 y: 0px;
-                height: 1px;
-                outline-color: UiSurface.separator;
+                height: 2px;
+                background: WorkbenchStyle.ink;
             }
             Rectangle {
                 x: 20px; y: 11px; width: 6px; height: 6px; border-radius: 3px;
