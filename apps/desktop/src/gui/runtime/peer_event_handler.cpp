@@ -63,11 +63,13 @@ void AskInUserSession(MiniRtcPeerPtr* peer, std::string request_id, std::string 
     DWORD session = 0;
     if (!ProcessIdToSessionId(GetCurrentProcessId(), &session) || session == 0)
       session = WTSGetActiveConsoleSessionId();
+    const bool browser = from.rfind("web-", 0) == 0;
     std::string pretty;
     for (size_t i = 0; i < from.size(); ++i) {
       if (i && (from.size() - i) % 3 == 0) pretty += ' ';
       pretty += from[i];
     }
+    if (browser) pretty = "— подключение из браузера";
     const std::string who = name.empty() ? std::string("Кто-то") : name;
     std::wstring title = L"Teleruka \u00b7 запрос доступа";
     std::wstring text = Widen(who + " хочет подключиться к этому компьютеру.\n"

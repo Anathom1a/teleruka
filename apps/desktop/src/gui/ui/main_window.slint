@@ -1653,7 +1653,23 @@ export component MainWindow inherits Window {
                         text: root.local-id;
                         font-size: id-metrics.font-size * min(1, self.width / max(1px, id-metrics.preferred-width));
                         font-weight: 800; letter-spacing: self.font-size / 24; overflow: elide;
-                        color: WorkbenchStyle.text; vertical-alignment: center;
+                        color: id-copy-area.has-hover ? #1d66bf : WorkbenchStyle.text; vertical-alignment: center;
+                    }
+                    id-copy-area := TouchArea {
+                        visible: !root.lan-mode;
+                        x: 0px; width: min(parent.width, id-metrics.preferred-width + 8px); height: parent.height;
+                        mouse-cursor: pointer;
+                        clicked => { root.show-copy-feedback(CopyTarget.address, root.copy-local-id()); }
+                    }
+                    if !root.lan-mode && root.copy-target == CopyTarget.address && root.copy-feedback != CopyFeedback.idle: Rectangle {
+                        x: parent.width - self.width; y: (parent.height - self.height) / 2;
+                        width: id-copied-text.preferred-width + 20px; height: 26px;
+                        border-radius: 13px; background: root.copy-feedback == CopyFeedback.success ? #14833f : #d42a2f;
+                        id-copied-text := Text {
+                            text: root.copy-feedback == CopyFeedback.success ? "Скопировано" : "Не скопировалось";
+                            color: white; font-size: 12px; font-weight: 700;
+                            horizontal-alignment: center; vertical-alignment: center;
+                        }
                     }
                     copy-separator := SurfaceSeparator { visible: root.lan-mode; x: copy-button.x - 2px; y: 10px; width: 1px; height: parent.height - 20px; vertical: true; outline-color: UiSurface.separator; }
                     lan-ip-picker := GroupFilter {
@@ -1828,11 +1844,10 @@ export component MainWindow inherits Window {
                     CopyButton {
                         x: copy-button.x; y: copy-button.y;
                         feedback: root.copy-target == CopyTarget.password ? root.copy-feedback : CopyFeedback.idle;
-                        tooltip: root.lan-mode ? GalleryStrings.texts[241] : "Скопировать номер и пароль";
+                        tooltip: root.lan-mode ? GalleryStrings.texts[241] : "Скопировать пароль";
                         enabled: root.active-password != "" && !(root.lan-mode ? root.lan-password-pending : root.password-change-pending);
                         dismiss-feedback => { root.copy-feedback = CopyFeedback.idle; }
-                        clicked => { root.show-copy-feedback(CopyTarget.password, root.copy-password(root.lan-mode ? root.active-password
-                            : "Номер: " + root.local-id + "\nПароль: " + root.active-password)); }
+                        clicked => { root.show-copy-feedback(CopyTarget.password, root.copy-password(root.active-password)); }
                     }
                 }
             }
@@ -1859,7 +1874,8 @@ export component MainWindow inherits Window {
                     remote-id-editor := TextInput {
                         x: root.lan-mode ? 12px : 20px; width: parent.width - 2 * self.x; height: parent.height;
                         text <=> root.remote-id-input; font-size: root.lan-mode ? 18px : 24px; font-weight: 600; letter-spacing: root.lan-mode ? 0px : 1px;
-                        input-type: root.lan-mode ? InputType.text : InputType.number; color: WorkbenchStyle.text;
+                        // Текст, а не число: вставка «330 998 794» с пробелами иначе отбрасывается целиком.
+                        input-type: InputType.text; color: WorkbenchStyle.text;
                         accessible-label: root.lan-mode ? GalleryStrings.texts[234] : UiStrings.remote-id;
                         enabled: !root.connection-pending && !root.lan-connecting;
                         vertical-alignment: center;

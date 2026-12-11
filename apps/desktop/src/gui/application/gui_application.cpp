@@ -4864,14 +4864,16 @@ void GuiApplication::SyncMainWindow() {
     }
     if (seconds > 0) {
       auto& main = *ui_->access_window;
+      const bool browser = from.rfind("web-", 0) == 0;
+      const std::string digits = browser ? from.substr(4) : from;
       std::string pretty;
-      for (size_t i = 0; i < from.size(); ++i) {
-        if (i && (from.size() - i) % 3 == 0) pretty += ' ';
-        pretty += from[i];
+      for (size_t i = 0; i < digits.size(); ++i) {
+        if (i && (digits.size() - i) % 3 == 0) pretty += ' ';
+        pretty += digits[i];
       }
       const std::string who = name.empty() ? std::string("Без имени") : name;
       main->set_access_request_title(UiText(who));
-      main->set_access_request_detail(UiText("Компьютер " + pretty));
+      main->set_access_request_detail(UiText(browser ? std::string("Из браузера") : "Компьютер " + pretty));
       if (show) {
         main->set_access_allow_input(true);
         main->set_access_allow_files(true);
