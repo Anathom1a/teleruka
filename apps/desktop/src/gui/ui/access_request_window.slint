@@ -16,6 +16,13 @@ component AccessChip inherits Rectangle {
     border-width: 2px;
     border-color: root.checked ? WorkbenchStyle.ink : #c9ced4;
     background: root.checked ? (root.locked ? #eef1f0 : white) : #f4f5f6;
+    // Флажок для экранного диктора и автоматизации (UIA Toggle/Invoke).
+    accessible-role: checkbox;
+    accessible-label: root.text;
+    accessible-checkable: true;
+    accessible-checked: root.checked;
+    accessible-enabled: !root.locked;
+    accessible-action-default => { if !root.locked { root.checked = !root.checked; } }
     Text {
         x: 10px; width: 14px; height: parent.height;
         text: root.checked ? "✓" : ""; font-size: 13px; font-weight: 800;

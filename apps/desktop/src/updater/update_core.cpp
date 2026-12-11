@@ -58,7 +58,7 @@ std::string ExpectedFilename(const std::string& platform, const std::string& ver
   if (platform == "windows-x86-portable")
     return "teleruka-win-x86-portable-v" + version + ".zip";
   if (platform == "macos-x64" || platform == "macos-arm64")
-    return "crossdesk-" + platform + "-v" + version + ".pkg";
+    return "teleruka-" + platform + "-v" + version + ".pkg";
   for (const std::string arch : {"amd64", "arm64"}) {
     if (platform == "linux-" + arch)
       return "crossdesk-linux-" + arch + "-v" + version + ".deb";
