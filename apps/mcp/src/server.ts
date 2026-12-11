@@ -149,7 +149,7 @@ export function createServer(
       annotations: {
         readOnlyHint: !!d.readOnly,
         destructiveHint: ["crossdesk_action", "crossdesk_unlock", "crossdesk_clipboard_set",
-          "crossdesk_files_transfer", "crossdesk_files_cancel", "crossdesk_system_command", "crossdesk_drag_across"].includes(d.name),
+          "crossdesk_files_transfer", "crossdesk_files_cancel", "crossdesk_system_command", "crossdesk_drag_across", "crossdesk_run_command"].includes(d.name),
         openWorldHint: true,
       },
       ...(d.ui || d.app
@@ -439,6 +439,18 @@ export function createServer(
     command: z.enum(["lock", "send_sas"]) }),
     "Lock the remote session or request Windows secure attention through its service. Requires control authorization. Reuse operation_id to query the same command. Check system status and a fresh screenshot after acceptance.",
     async (p, ctx) => output(await sessions.system(p, ctx.mcpReq.signal)));
+  add("crossdesk_run_command", z.strictObject({ session_id: id, operation_id: id,
+    command: z.string().min(1).max(8192),
+    shell: z.enum(["powershell", "cmd"]).optional(),
+    admin: z.boolean().optional(),
+    timeout_ms: z.number().int().min(1000).max(120000).optional() }),
+    "Run a command on the remote Windows computer and return its output (stdout and stderr together, up to 64 KB) and exit code. " +
+    "Prefer this to clicking through the UI for installing software (winget), changing settings, reading logs or checking the network. " +
+    "PowerShell by default; shell: \"cmd\" for cmd.exe. Runs as the signed-in user; admin: true runs elevated through the Teleruka service. " +
+    "The remote user must have allowed \u00abКомандная строка\u00bb (and \u00abС правами администратора\u00bb for admin) when approving the connection: " +
+    "COMMANDS_NOT_ALLOWED or ADMIN_NOT_ALLOWED means ask them to reconnect you with that box ticked. Commands are non-interactive (no stdin). " +
+    "Every command is written to a journal the remote user can read. Reuse operation_id to query the result of a long command.",
+    async (p, ctx) => output(await sessions.shell(p, ctx.mcpReq.signal)));
   add("crossdesk_clipboard_set", z.strictObject({ session_id: id, operation_id: id,
     text: z.string().max(16384).refine((text) => Buffer.byteLength(text) <= 16384 && !text.includes("\0")) }),
     "Set or clear the remote text clipboard. Reuse the same operation_id to query the original result. Returns applied after the remote clipboard update.",
@@ -543,7 +555,7 @@ export function createServer(
           annotations: {
             readOnlyHint: !!d.readOnly,
             destructiveHint: ["crossdesk_action", "crossdesk_unlock", "crossdesk_clipboard_set",
-              "crossdesk_files_transfer", "crossdesk_files_cancel", "crossdesk_system_command", "crossdesk_drag_across"].includes(d.name),
+              "crossdesk_files_transfer", "crossdesk_files_cancel", "crossdesk_system_command", "crossdesk_drag_across", "crossdesk_run_command"].includes(d.name),
             openWorldHint: true,
           },
           ...((d.ui || d.app) && apps(ctx)

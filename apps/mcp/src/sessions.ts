@@ -910,6 +910,12 @@ export class Sessions {
       throw new Failure("UNLOCK_PENDING");
     return s.native.request("system", args, 7000, signal);
   }
+  async shell(p: Data, signal?: AbortSignal): Promise<Data> {
+    const { session_id, ...args } = p;
+    const s = this.session(session_id);
+    const timeout = typeof args.timeout_ms === "number" ? args.timeout_ms : 30000;
+    return s.native.request("shell", args, timeout + 10000, signal);
+  }
   async releaseInputs(sessionId: string) {
     const s = this.session(sessionId);
     this.cancelUnlock(s);

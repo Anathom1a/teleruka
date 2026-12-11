@@ -278,7 +278,8 @@ struct AccessApprovalState {
   std::string access_request_avatar_;  // base64 picture of the requester
   // What an approved controller may do: bit 1 mouse and keyboard, 2 files,
   // 4 clipboard. Controllers that connected with the password are absent.
-  enum : int { kAccessInput = 1, kAccessFiles = 2, kAccessClipboard = 4, kAccessAll = 7 };
+  enum : int { kAccessInput = 1, kAccessFiles = 2, kAccessClipboard = 4, kAccessAll = 7,
+               kAccessCommands = 8, kAccessAdmin = 16, kAccessMaskBits = 31 };
   std::map<std::string, std::string> access_pending_from_;
   std::map<std::string, int> access_permissions_;
   static std::string AccessDevice(const std::string& id) {
@@ -293,7 +294,7 @@ struct AccessApprovalState {
     std::lock_guard lock(access_mutex_);
     const auto it = access_pending_from_.find(request_id);
     if (it == access_pending_from_.end()) return;
-    if (accept) access_permissions_[it->second] = mask & kAccessAll;
+    if (accept) access_permissions_[it->second] = mask & kAccessMaskBits;
     access_pending_from_.erase(it);
   }
   int AccessMask(const std::string& remote_id) {

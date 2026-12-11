@@ -4852,7 +4852,9 @@ void GuiApplication::SyncMainWindow() {
       if (id.empty()) return;
       const int permissions = (w->get_access_allow_input() ? kAccessInput : 0) |
           (w->get_access_allow_files() ? kAccessFiles : 0) |
-          (w->get_access_allow_clipboard() ? kAccessClipboard : 0);
+          (w->get_access_allow_clipboard() ? kAccessClipboard : 0) |
+          (w->get_access_allow_commands() ? kAccessCommands : 0) |
+          (w->get_access_allow_commands() && w->get_access_allow_admin() ? kAccessAdmin : 0);
       AccessDecided(id, accept, permissions);
       const std::string message = nlohmann::json{
           {"type", "access_response"}, {"request_id", id}, {"accept", accept},
@@ -4874,6 +4876,8 @@ void GuiApplication::SyncMainWindow() {
         main->set_access_allow_input(true);
         main->set_access_allow_files(true);
         main->set_access_allow_clipboard(true);
+        main->set_access_allow_commands(false);
+        main->set_access_allow_admin(false);
         main->set_access_request_initial(UiText(InitialOf(who)));
         main->set_access_request_has_picture(false);
         const auto picture = SaveAccessPicture(avatar);
@@ -4895,8 +4899,8 @@ void GuiApplication::SyncMainWindow() {
           const float scale = std::max(0.01f, SDL_GetDisplayContentScale(display));
 #endif
           const float x = bounds.x / scale + std::max(0.0f, bounds.w / scale - 420 - 16);
-          const float y = bounds.y / scale + std::max(0.0f, bounds.h / scale - 340 - 16);
-          main->window().set_size(slint::LogicalSize({420, 340}));
+          const float y = bounds.y / scale + std::max(0.0f, bounds.h / scale - 380 - 16);
+          main->window().set_size(slint::LogicalSize({420, 380}));
           main->window().set_position(slint::PhysicalPosition(
               {static_cast<int32_t>(std::lround(x * scale)), static_cast<int32_t>(std::lround(y * scale))}));
         }

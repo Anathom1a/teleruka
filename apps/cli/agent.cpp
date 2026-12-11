@@ -725,7 +725,7 @@ private:
     return false;
   }
   void TrackRemote(const json &j, const json &id, uint64_t request, bool write,
-                   const std::string &operation = {}) {
+                   const std::string &operation = {}, int timeout_ms = 5000) {
     if (!request) throw std::invalid_argument("NOT_READY");
     if (!operation.empty()) {
       auto arguments = j;
@@ -734,7 +734,7 @@ private:
       records_.push_back({operation, arguments.dump(),
           {{"status", "in_progress"}, {"operation_id", operation}}, Clock::now()});
     }
-    remote_jobs_.push_back({id, request, operation, write, Clock::now() + Ms(5000)});
+    remote_jobs_.push_back({id, request, operation, write, Clock::now() + Ms(timeout_ms)});
   }
   const Observation &InputObservation(const json &j) {
     if (!allowed_ || paused_ || !session_.ControlEnabled())
@@ -953,6 +953,25 @@ private:
         if (write && PreviousRemote(j, id, operation)) return false;
         if (remote_jobs_.size() >= 16) throw std::invalid_argument("BUSY");
         TrackRemote(j, id, session_.RequestRemote("system", {{"operation", command}}), write, operation);
+        return false;
+      } else if (method == "shell") {
+        // Teleruka: a command on the remote computer, if its user allowed it.
+        Fields(j, {"id", "method", "command", "shell", "admin", "timeout_ms", "operation_id"});
+        const auto command = String(j, "command", 8192);
+        const auto shell = j.contains("shell") ? String(j, "shell", 16) : std::string("powershell");
+        if (command.empty() || (shell != "powershell" && shell != "cmd"))
+          throw std::invalid_argument("INVALID_ARGUMENT");
+        const bool admin = j.contains("admin") ? j.at("admin").get<bool>() : false;
+        const int timeout = Number(j, "timeout_ms", 1000, 120000, 30000);
+        if (!allowed_ || paused_ || !session_.ControlEnabled())
+          throw std::invalid_argument("CONTROL_DENIED");
+        if (session_.Status()["capabilities"].value("shell", json{}) != true)
+          throw std::invalid_argument("SHELL_UNSUPPORTED");
+        const auto operation = String(j, "operation_id");
+        if (PreviousRemote(j, id, operation)) return false;
+        if (remote_jobs_.size() >= 16) throw std::invalid_argument("BUSY");
+        TrackRemote(j, id, session_.RequestRemote("shell", {{"command", command}, {"shell", shell},
+            {"admin", admin}, {"timeout_ms", timeout}}), true, operation, timeout + 5000);
         return false;
       } else if (method == "files") {
         Fields(j, {"id", "method", "operation", "operation_id", "path", "paths",

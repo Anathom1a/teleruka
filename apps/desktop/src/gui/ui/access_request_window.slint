@@ -41,7 +41,7 @@ export component AccessRequestWindow inherits Window {
     title: "Teleruka · запрос на подключение";
     icon: @image-url("../../../resources/linux/crossdesk_256x256.png");
     preferred-width: 420px;
-    preferred-height: 340px;
+    preferred-height: 380px;
     no-frame: true;
     always-on-top: true;
     background: transparent;
@@ -54,6 +54,9 @@ export component AccessRequestWindow inherits Window {
     in-out property <bool> access-allow-input: true;
     in-out property <bool> access-allow-files: true;
     in-out property <bool> access-allow-clipboard: true;
+    in-out property <bool> access-allow-commands: false;
+    in-out property <bool> access-allow-admin: false;
+    changed access-allow-commands => { if !self.access-allow-commands { self.access-allow-admin = false; } }
     callback access-request-answer(bool);
 
     Rectangle {
@@ -106,23 +109,33 @@ export component AccessRequestWindow inherits Window {
             AccessChip { text: "Файлы"; checked <=> root.access-allow-files; }
             AccessChip { text: "Буфер обмена"; checked <=> root.access-allow-clipboard; }
         }
+        HorizontalLayout {
+            x: 18px; y: 224px; width: parent.width - 36px; height: 30px; spacing: 6px;
+            alignment: start;
+            AccessChip { text: "Командная строка"; checked <=> root.access-allow-commands; }
+            AccessChip {
+                text: "С правами администратора"; checked <=> root.access-allow-admin;
+                locked: !root.access-allow-commands;
+                opacity: root.access-allow-commands ? 1 : 0.45;
+            }
+        }
         Text {
-            x: 18px; y: 226px; width: parent.width - 36px; height: 18px;
+            x: 18px; y: 264px; width: parent.width - 36px; height: 18px;
             text: "Разрешайте, только если ждёте этого человека.";
             font-size: 12px; color: #be3d42; overflow: elide;
         }
         WorkbenchButton {
-            x: 18px; y: 254px; width: (parent.width - 48px) / 2; height: 42px;
+            x: 18px; y: 292px; width: (parent.width - 48px) / 2; height: 42px;
             text: "Отклонить";
             clicked => { root.access-request-answer(false); }
         }
         WorkbenchButton {
-            x: parent.width / 2 + 6px; y: 254px; width: (parent.width - 48px) / 2; height: 42px;
+            x: parent.width / 2 + 6px; y: 292px; width: (parent.width - 48px) / 2; height: 42px;
             primary: true; text: "Разрешить";
             clicked => { root.access-request-answer(true); }
         }
         Text {
-            x: 18px; y: 306px; width: parent.width - 36px; height: 20px;
+            x: 18px; y: 344px; width: parent.width - 36px; height: 20px;
             text: "Автоматически отклоню через " + root.access-request-seconds + " с";
             font-size: 12px; color: WorkbenchStyle.muted-text;
         }

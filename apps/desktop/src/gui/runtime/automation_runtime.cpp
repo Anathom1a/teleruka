@@ -1,6 +1,12 @@
 #include "runtime/gui_runtime.h"
+#include <algorithm>
 #include <stream_names.h>
 #include "screen_lock.h"
+#ifdef _WIN32
+#include <thread>
+
+#include "remote_shell.h"
+#endif
 
 namespace crossdesk {
 void GuiRuntime::HandleAutomation(const std::string& remote_id,
@@ -26,6 +32,9 @@ void GuiRuntime::HandleAutomation(const std::string& remote_id,
 #if defined(_WIN32) || defined(__APPLE__) || (defined(__linux__) && !defined(__OHOS__))
       capabilities["system"] = true;
       capabilities["desktop"] = true;
+#endif
+#ifdef _WIN32
+      capabilities["shell"] = true;
 #endif
       reply(true, std::move(capabilities));
     } else if (method == "input") {
@@ -60,6 +69,31 @@ void GuiRuntime::HandleAutomation(const std::string& remote_id,
               ? code : "UI_AUTOMATION_FAILED");
         }
       });
+#endif
+#ifdef _WIN32
+    } else if (method == "shell") {
+      // Teleruka: only for a controller let in with «Командная строка» ticked.
+      const auto& arguments = request.at("arguments");
+      const auto command = arguments.at("command").get<std::string>();
+      const bool powershell = arguments.value("shell", std::string("powershell")) != "cmd";
+      const bool admin = arguments.value("admin", false);
+      const int timeout = std::clamp(arguments.value("timeout_ms", 30000), 1000, 120000);
+      if (command.empty() || command.size() > 8192) { reply(false, "INVALID_ARGUMENT"); return; }
+      const int mask = AccessMask(remote_id);
+      if (mask < 0 || !(mask & kAccessCommands)) { reply(false, "COMMANDS_NOT_ALLOWED"); return; }
+      if (admin && !(mask & kAccessAdmin)) { reply(false, "ADMIN_NOT_ALLOWED"); return; }
+      static std::atomic<int> running{0};
+      if (running.fetch_add(1) >= 4) { running.fetch_sub(1); reply(false, "BUSY"); return; }
+      const bool as_service = unattended_host_;
+      std::thread([reply, remote_id, command, powershell, admin, timeout, as_service] {
+        const auto result = RunRemoteShell(command, powershell, admin, timeout, as_service);
+        RecordRemoteShell(remote_id, command, admin, result, as_service);
+        running.fetch_sub(1);
+        if (!result.ok) { reply(false, result.error); return; }
+        reply(true, {{"exit_code", result.exit_code}, {"output", result.output},
+                     {"truncated", result.truncated}, {"timed_out", result.timed_out},
+                     {"elevated", result.elevated}});
+      }).detach();
 #endif
     } else if (method == "system") {
       const auto operation = request.at("arguments").at("operation").get<std::string>();
